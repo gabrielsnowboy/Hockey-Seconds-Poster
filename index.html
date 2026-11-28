@@ -150,10 +150,6 @@
 <div class="layout">
   <!-- ============ EDITOR ============ -->
   <div class="panel">
-    <div class="card banner" id="logoBanner" hidden>
-      <div><b>Add the 2025–26 team logos</b><br><span class="hint">Your poster is showing placeholder badges. Import the SportsLogos.net logo sheet once and all 32 teams are set — or just paste / drop the sheet image anywhere on this page.</span></div>
-      <button class="btn primary" id="bannerImport">Import logo sheet…</button>
-    </div>
 
     <details class="card" open>
       <summary><span class="sumtxt">Squares &amp; payments</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="table" aria-checked="true" aria-label="Show Squares and payments on the poster" title="Show on poster"><span></span></button></summary>
@@ -166,7 +162,7 @@
         <div class="stats" id="stats"></div>
         <div class="quick">
           <label class="f">Quick add name
-            <input type="text" id="qaName" placeholder="e.g. Tracey Shecapio" autocomplete="off">
+            <input type="text" id="qaName" placeholder="Type a name" autocomplete="off">
           </label>
           <label class="f">Spots
             <input type="number" id="qaCount" min="1" max="60" value="1">
@@ -197,22 +193,6 @@
       </div>
     </details>
 
-    <details class="card" id="libCard">
-      <summary><span class="sumtxt">Team logos</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="logos" aria-checked="true" aria-label="Show Team logos on the poster" title="Show on poster"><span></span></button></summary>
-      <div class="body">
-        <div class="hint"><b>All 32 2025–26 logos are built in.</b> Use the options below only if you want to swap in a different logo (a bigger version, an alternate or a future season) — ✕ goes back to the built-in one.</div>
-        <div class="hint"><b>New season sheet?</b> Click <b>Import logo sheet</b> and choose the SportsLogos.net “2025-26 NHL Team Logos” image (the 8 × 4 grid). All 32 logos are cut out and assigned to their teams in one go.</div>
-        <div class="hint"><b>One team at a time:</b> click <b>Get logo ↗</b> to open that team's 2025–26 primary logo on SportsLogos.net, right-click the logo → <b>Copy image</b>, then come back and click <b>Paste</b> (or press Ctrl+V / ⌘V). You can also drag an image onto a team, or save the logos to your computer and use <b>Upload several</b> — files are matched to teams by name (e.g. <i>los-angeles-kings.png</i>). Logos are remembered and included in “Save project”.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button class="btn small primary" id="btnSheet">Import logo sheet…</button>
-          <input type="file" id="fileSheet" accept="image/*" hidden>
-          <button class="btn small" id="btnBulk">Upload several…</button>
-          <input type="file" id="fileBulk" accept="image/*,.svg" multiple hidden>
-          <label class="check" style="font-size:12px"><input type="checkbox" id="libOnlyMissing"> Only show teams without a logo</label>
-        </div>
-        <div class="lib" id="lib"></div>
-      </div>
-    </details>
 
     <details class="card">
       <summary><span class="sumtxt">Prizes &amp; price</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="prizes" aria-checked="true" aria-label="Show Prizes and price on the poster" title="Show on poster"><span></span></button></summary>
@@ -291,6 +271,7 @@
 
 <div class="appfoot">Hockey Seconds Poster Maker · v<span id="appVer"></span> · Everything you enter stays on this device.</div>
 
+<input type="file" id="fileSheet" accept="image/*" hidden>
 <input type="file" id="fileLogo" accept="image/*,.svg" hidden>
 
 <div class="modal" id="imgModal" role="dialog" aria-modal="true">
@@ -409,12 +390,7 @@ const visibleSpots = () => state.squares.slice(0, fmt().spots);
 function defaultSquares(){
   const s = EMPTY_SQUARES(30);
   const set=(i,name,paid)=>{s[i]={name,paid}};
-  set(0,'Tracey Shecapio',true); set(2,'Tracey Shecapio',true); set(5,'Jim Pepabano',false);
-  set(6,'Adele Snowboy Napash',false); set(7,'Roland Snowboy',true); set(10,'Anita Snowboy',true);
-  set(12,'Tracey Shecapio',true);
-  set(15,'Angeline Snowboy',false); set(17,'Gabriel Snowboy',true); set(21,'Mabel Pepabano',true);
-  set(22,'Clarence Snowboy',true); set(24,'Margaret Salt',true); set(25,'Leanne Rupert Pepabano',false);
-  set(27,'Barbara Snowboy',true); set(28,'Stacey Moar Snowboy',false);
+  // new boards start empty
   return s;
 }
 const DEFAULT = {
@@ -439,6 +415,7 @@ function normalize(o){
   const s = Object.assign(structuredClone(DEFAULT), o||{});
   if(!FORMATS[s.tableRows]) s.tableRows=15;
   if(s.layout!=='plain') s.layout='full';
+  s.showLogos=true;
   s.show=Object.assign({headline:true, game:true, prizes:true, table:true}, (o&&o.show)||{});
   // each table format keeps its own board
   const boards = (o && o.boards && typeof o.boards==='object') ? {...o.boards} : {};
@@ -1243,7 +1220,7 @@ function refreshLib(){
     const c=r.querySelector('canvas'), x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); drawLogo(x,a,c.width/2,c.height/2,c.width*0.9,c.height*0.9);
   });
 }
-$('#libOnlyMissing').addEventListener('change',refreshLib);
+$('#libOnlyMissing')?.addEventListener('change',refreshLib);
 
 
 /* ===== logo sheet importer (SportsLogos.net 8x4 grid, teams in alphabetical order) ===== */
@@ -1296,8 +1273,8 @@ function sliceSheet(img){
   return out;
 }
 let sheetCuts=null;
-$('#btnSheet').addEventListener('click',()=>{ $('#fileSheet').value=''; $('#fileSheet').click(); });
-$('#bannerImport').addEventListener('click',()=>{ $('#fileSheet').value=''; $('#fileSheet').click(); });
+$('#btnSheet')?.addEventListener('click',()=>{ $('#fileSheet').value=''; $('#fileSheet').click(); });
+$('#bannerImport')?.addEventListener('click',()=>{ $('#fileSheet').value=''; $('#fileSheet').click(); });
 $('#fileSheet').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ const img=new Image(); img.onload=()=>openSheet(img); img.onerror=()=>toast('That file could not be read as an image'); img.src=rd.result; };
@@ -1342,8 +1319,8 @@ function matchTeam(fname){
   }
   return score>=8? best : null;
 }
-$('#btnBulk').addEventListener('click',()=>{ $('#fileBulk').value=''; $('#fileBulk').click(); });
-$('#fileBulk').addEventListener('change',async e=>{
+$('#btnBulk')?.addEventListener('click',()=>{ $('#fileBulk').value=''; $('#fileBulk').click(); });
+$('#fileBulk')?.addEventListener('change',async e=>{
   const files=[...e.target.files]; let ok=0; const miss=[];
   for(const f of files){ const a=matchTeam(f.name); if(a && await setLogoFromFile(a,f,true)) ok++; else miss.push(f.name); }
   toast(`${ok} logo${ok==1?'':'s'} added${miss.length?` · couldn’t match: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:''}`,5000);
@@ -1493,7 +1470,7 @@ document.querySelectorAll('.modal').forEach(m=>{
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 
 /* ===================== INIT ===================== */
-function isShown(key){ return key==='logos' ? !!state.showLogos : state.show[key]!==false; }
+function isShown(key){ return state.show[key]!==false; }
 function refreshSwitches(){
   document.querySelectorAll('.sw[data-show]').forEach(b=>{ const on=isShown(b.dataset.show);
     b.setAttribute('aria-checked',on); b.closest('details').classList.toggle('is-off',!on); b.title= on? 'Shown on poster — click to hide' : 'Hidden — click to show on poster'; });
@@ -1516,7 +1493,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
