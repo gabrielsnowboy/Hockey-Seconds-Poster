@@ -937,17 +937,16 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   const u=Math.max(1,rh/26);           // line unit scales with row height
   const hline=(r,a,w)=>{ ctx.strokeStyle=tc(a); ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(tx,ty+r*rh); ctx.lineTo(tx+tw,ty+r*rh); ctx.stroke(); };
   const vline=(x,a,w)=>{ ctx.strokeStyle=tc(a); ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x,ty); ctx.lineTo(x,ty+tH); ctx.stroke(); };
-  for(let r=1;r<R;r++){ if(r%5) hline(r,0.28,0.9*u); }
-  for(let r=5;r<R;r+=5) hline(r,0.75,1.5*u);
-  vline(xs[1],0.55,1.1*u); vline(xs[3],0.55,1.1*u);
-  vline(xs[2],0.95,2.4*u);              // centre split between :00–:29 and :30–:59
+  // light, even rules only — no darker group lines or heavy centre split
+  for(let r=1;r<R;r++) hline(r,0.22,0.9*u);
+  vline(xs[1],0.3,0.9*u); vline(xs[2],0.3,0.9*u); vline(xs[3],0.3,0.9*u);
   const pad=Math.min(rh*0.22,cw[0]*0.04), cs=Math.min(rh*0.64,cw[0]*0.13);
   const cap=opts.plain?64:44; ctx.font=`800 100px ${OS}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
-    if(paidCell){ const ins=c.num===1? [u*0.6,u*1.3] : [u*1.3,u*0.6]; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins[0],y+u*0.5,cw[c.num]-ins[0]-ins[1],rh-u); }
+    if(paidCell){ const ins=[u*0.5,u*0.5]; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins[0],y+u*0.5,cw[c.num]-ins[0]-ins[1],rh-u); }
     ctx.fillStyle=paidCell?'#ffffff':dark; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${lab}px ${OS}`;
     ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+u);
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
@@ -958,7 +957,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
     if(c.name===0){ ctx.textAlign='right'; ctx.fillText(q.name.trim(),x+w-pad,my+u); if(q.paid) drawCheck(ctx,x+pad,my-cs/2,cs,th.check); }
     else { ctx.textAlign='left'; ctx.fillText(q.name.trim(),x+pad,my+u); if(q.paid) drawCheck(ctx,x+w-pad-cs,my-cs/2,cs,th.check); }
   }
-  ctx.strokeStyle=th.table; ctx.lineWidth=2.6*u; ctx.strokeRect(tx,ty,tw,tH);
+  ctx.strokeStyle=tc(0.6); ctx.lineWidth=1.6*u; ctx.strokeRect(tx,ty,tw,tH);
 }
 function drawTable(ctx,tx,ty,tw,rh,th,opts){
   const F=fmt(), R=F.rows, two=F.cols===2;
@@ -1504,7 +1503,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.7.2';
+const APP_VERSION='1.7.3';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
