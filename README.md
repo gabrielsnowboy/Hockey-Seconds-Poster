@@ -10,6 +10,8 @@ Make "hockey seconds" fundraiser posters in your browser:
   - Each format keeps its own list of names
 - Pick any NHL matchup. All 32 teams' 2025–26 logos are built in.
 - Set the date, time, prizes and price per spot
+- Turn each part of the poster on or off with the switch on its section (table, game & teams, logos, prizes & price, headline)
+- Choose **Full poster** or **Plain table** (just the table on white, no theme)
 - Choose a theme: Gothic romance, Burgundy & gold, Blush & roses, Ice rink, or Black & gold
 - Export as **PNG, JPG, WEBP or PDF** in poster (3:4), post (4:5), square or Story (9:16) sizes
 - Share straight to Facebook, Instagram and other apps from your phone
@@ -65,7 +67,7 @@ After the first visit, the app also works **offline**.
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v1.4.0';` to a new number, for example `'v1.4.1'`.
+2. Open `sw.js` and change `const VERSION = 'v1.6.0';` to a new number, for example `'v1.6.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files

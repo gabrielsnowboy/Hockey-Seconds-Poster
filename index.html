@@ -36,7 +36,16 @@
   details.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0}
   details.card>summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#3b3a40;display:flex;justify-content:space-between;align-items:center}
   details.card>summary::-webkit-details-marker{display:none}
-  details.card>summary::after{content:'▾';color:var(--muted);transition:transform .15s}
+  details.card>summary::after{content:'▾';color:var(--muted);transition:transform .15s;margin-left:10px}
+  details.card>summary .sumtxt{flex:1}
+  .offtag{display:none;font-size:10.5px;letter-spacing:.06em;background:#efe9e2;color:#7a7680;border-radius:999px;padding:2px 8px;margin-right:10px}
+  details.card.is-off>summary .offtag{display:inline-block}
+  details.card.is-off>summary .sumtxt{color:#9a96a0}
+  .sw{position:relative;width:44px;height:26px;border-radius:999px;border:0;padding:0;cursor:pointer;background:#cfc9c2;transition:background .15s;flex:none}
+  .sw span{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+  .sw[aria-checked=true]{background:var(--ok)}
+  .sw[aria-checked=true] span{transform:translateX(18px)}
+  .sw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   details.card:not([open])>summary::after{transform:rotate(-90deg)}
   .body{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
   label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#4a4950}
@@ -79,7 +88,7 @@
   /* preview */
   .preview{position:sticky;top:72px;align-self:start;display:flex;flex-direction:column;gap:12px;min-width:0}
   .stage{background:#e7e2dc;border-radius:14px;padding:16px;display:flex;justify-content:center;align-items:center}
-  #poster{display:block;max-width:100%;max-height:calc(100vh - 250px);width:auto;height:auto;box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:4px;background:#fff}
+  #poster{display:block;max-width:100%;max-height:calc(100vh - 290px);width:auto;height:auto;box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:4px;background:#fff}
   .export{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .export .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .seg{display:inline-flex;border:1px solid #cfc8bf;border-radius:8px;overflow:hidden}
@@ -147,7 +156,7 @@
     </div>
 
     <details class="card" open>
-      <summary>Squares &amp; payments</summary>
+      <summary><span class="sumtxt">Squares &amp; payments</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="table" aria-checked="true" aria-label="Show Squares and payments on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="fmtpick">
           <span class="lbl-inline" style="min-width:0">Table</span>
@@ -175,7 +184,7 @@
     </details>
 
     <details class="card" open>
-      <summary>Game &amp; teams</summary>
+      <summary><span class="sumtxt">Game &amp; teams</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="game" aria-checked="true" aria-label="Show Game and teams on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="team" id="teamAway"></div>
         <div style="display:flex;justify-content:center"><button class="btn small swap" id="btnSwap">⇅ Swap home / away</button></div>
@@ -184,13 +193,12 @@
           <label class="f">Game date <input type="date" data-key="date"></label>
           <label class="f">Puck drop <input type="time" data-key="time"></label>
         </div>
-        <label class="check"><input type="checkbox" data-key="showLogos"> Show team logos</label>
         <div class="hint" id="logoHint">All 32 teams come with their 2025–26 logos built in. To use a different logo, click <b>Paste</b> or <b>Upload</b>; <b>Remove</b> goes back to the built-in one.</div>
       </div>
     </details>
 
     <details class="card" id="libCard">
-      <summary>Team logos</summary>
+      <summary><span class="sumtxt">Team logos</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="logos" aria-checked="true" aria-label="Show Team logos on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="hint"><b>All 32 2025–26 logos are built in.</b> Use the options below only if you want to swap in a different logo (a bigger version, an alternate or a future season) — ✕ goes back to the built-in one.</div>
         <div class="hint"><b>New season sheet?</b> Click <b>Import logo sheet</b> and choose the SportsLogos.net “2025-26 NHL Team Logos” image (the 8 × 4 grid). All 32 logos are cut out and assigned to their teams in one go.</div>
@@ -207,7 +215,7 @@
     </details>
 
     <details class="card">
-      <summary>Prizes &amp; price</summary>
+      <summary><span class="sumtxt">Prizes &amp; price</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="prizes" aria-checked="true" aria-label="Show Prizes and price on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="row">
           <label class="f">Prize 1 label <input type="text" data-key="splitLabel"></label>
@@ -227,7 +235,7 @@
     </details>
 
     <details class="card">
-      <summary>Headline &amp; style</summary>
+      <summary><span class="sumtxt">Headline &amp; style</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="headline" aria-checked="true" aria-label="Show Headline and style on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <label class="f">Headline (first word is gold) <input type="text" data-key="title"></label>
         <label class="f">Subtitle <textarea data-key="subtitle" rows="2"></textarea></label>
@@ -246,6 +254,14 @@
   <!-- ============ PREVIEW + EXPORT ============ -->
   <div class="preview">
     <div class="export">
+      <div class="line">
+        <span class="lbl-inline">Layout</span>
+        <div class="seg" id="segLayout">
+          <button data-layout="full" aria-pressed="true">Full poster</button>
+          <button data-layout="plain" aria-pressed="false">Plain table</button>
+        </div>
+        <span class="hint" id="layoutNote"></span>
+      </div>
       <div class="line">
         <span class="lbl-inline">Size</span>
         <div class="seg" id="segSize"></div>
@@ -402,7 +418,7 @@ function defaultSquares(){
   return s;
 }
 const DEFAULT = {
-  tableRows:15, theme:'gothic', themeV:3, decorations:true, showLogos:true,
+  tableRows:15, layout:'full', show:{headline:true, game:true, prizes:true, table:true}, theme:'gothic', themeV:3, decorations:true, showLogos:true,
   title:'WEDDING FUNDRAISER!',
   subtitle:'Helping my sister raise funds for her wedding in October 2027!',
   away:'LAK', home:'MTL', awayLabel:'', homeLabel:'',
@@ -422,6 +438,8 @@ function load(){
 function normalize(o){
   const s = Object.assign(structuredClone(DEFAULT), o||{});
   if(!FORMATS[s.tableRows]) s.tableRows=15;
+  if(s.layout!=='plain') s.layout='full';
+  s.show=Object.assign({headline:true, game:true, prizes:true, table:true}, (o&&o.show)||{});
   // each table format keeps its own board
   const boards = (o && o.boards && typeof o.boards==='object') ? {...o.boards} : {};
   if(!(o && o.boards)){ const old=Array.isArray(s.squares)? s.squares : []; boards[s.tableRows===18?18:15]=old; }
@@ -829,7 +847,8 @@ function titleIcons(ctx,th,xL,xR,y,k){
 let hits=[];
 function buildBlocks(ctx,W,k,th){
   const B=[], cx=W/2, s=state;
-  if(s.title.trim()) B.push({h:84*k, draw(y){
+  const SH=s.show||{};
+  if(SH.headline!==false && s.title.trim()) B.push({h:84*k, draw(y){
     const text=s.title.trim(); const sp=text.indexOf(' ');
     const a = sp>0? text.slice(0,sp) : text, b = sp>0? text.slice(sp) : '';
     const TF=th.titleFont||PF, TW=th.titleFont?400:900;
@@ -841,7 +860,7 @@ function buildBlocks(ctx,W,k,th){
     ctx.fillStyle=th.title2; ctx.fillText(b,x0+wa,my+2*k);
     titleIcons(ctx,th,x0-42*k,x0+tw+42*k,my,k);
   }});
-  if(s.subtitle.trim()){
+  if(SH.headline!==false && s.subtitle.trim()){
     ctx.font=`italic 600 ${34*k}px ${LO}`; const lines=wrap(ctx,s.subtitle.trim(),W*0.72).slice(0,3);
     B.push({h:lines.length*43*k+8*k, draw(y){
       ctx.font=`italic 600 ${34*k}px ${LO}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -849,7 +868,7 @@ function buildBlocks(ctx,W,k,th){
     }});
   }
   const dateStr=fmtDateShort(s.date,s.time);
-  B.push({h:(dateStr?48:8)*k+(s.showLogos?150:20)*k+64*k+22*k, draw(y){
+  if(SH.game!==false) B.push({h:(dateStr?48:8)*k+(s.showLogos?150:20)*k+64*k+22*k, draw(y){
     const xs=[W*0.26,W*0.74];
     // league / date header
     let yy=y;
@@ -882,12 +901,12 @@ function buildBlocks(ctx,W,k,th){
   }});
   const prizes=[]; if(Number(s.split)>0) prizes.push(`${(s.splitLabel||'').trim()}: ${money(s.split)}`);
   if(Number(s.lastGoal)>0) prizes.push(`${(s.lastLabel||'').trim()}: ${money(s.lastGoal)}`);
-  if(prizes.length) B.push({h:58*k, draw(y){
+  if(SH.prizes!==false && prizes.length) B.push({h:58*k, draw(y){
     const t=prizes.join(' | ').replace(/^: /,'').replace(/\| : /,'| ');
     ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
     fitFont(ctx,t,PF,900,44*k,W*0.84,12); ctx.fillText(t,cx,y+this.h/2);
   }});
-  if(Number(s.price)>0) B.push({h:54*k, draw(y){
+  if(SH.prizes!==false && Number(s.price)>0) B.push({h:54*k, draw(y){
     const secs=Math.max(1,Number(s.seconds)||1);
     const t= fmt().numbered ? `${money(s.price)} a spot.` : secs===1 ? `${money(s.price)} per second.` : `${money(s.price)} a spot for ${secs} seconds.`;
     const size=fitFont(ctx,t,PF,700,40*k,W*0.72,12); const tw=ctx.measureText(t).width;
@@ -901,7 +920,7 @@ function buildBlocks(ctx,W,k,th){
     ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${24*k}px ${OS}`; ctx.fillText('$',x0+bw/2,my+1*k);
     ctx.fillStyle=th.body; ctx.textAlign='left'; ctx.font=`700 ${size}px ${PF}`; ctx.fillText(t,x0+bw+gap,my+2*k);
   }});
-  if(s.payLine.trim()) B.push({h:50*k, draw(y){
+  if(SH.prizes!==false && s.payLine.trim()) B.push({h:50*k, draw(y){
     ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
     fitFont(ctx,s.payLine.trim(),PF,700,37*k,W*0.84,12); ctx.fillText(s.payLine.trim(),cx,y+this.h/2);
   }});
@@ -912,6 +931,14 @@ function drawCheck(ctx,x,y,s,color){
   ctx.moveTo(x+0.02*s,y+0.56*s); ctx.lineTo(x+0.2*s,y+0.44*s); ctx.lineTo(x+0.38*s,y+0.68*s);
   ctx.quadraticCurveTo(x+0.6*s,y+0.28*s,x+0.97*s,y+0.0*s); ctx.lineTo(x+1.0*s,y+0.07*s);
   ctx.quadraticCurveTo(x+0.66*s,y+0.4*s,x+0.43*s,y+0.98*s); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function sharedNameSize(ctx,ids,cellW,pad,cs,base,minS){
+  // one consistent name size for the whole table; only names that still don't fit shrink further
+  let size=base;
+  for(const i of ids){ const q=state.squares[i]; if(!q.name.trim()) continue;
+    const room=cellW-pad*2-(q.paid? cs+pad*0.7 : 0);
+    const f=fitFont(ctx,q.name.trim(),OS,700,base,room,minS); if(f<size) size=f; }
+  return Math.max(size, base*0.78);
 }
 function hexRgb(h){ const m=h.replace('#',''); return [parseInt(m.slice(0,2),16),parseInt(m.slice(2,4),16),parseInt(m.slice(4,6),16)]; }
 function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
@@ -935,7 +962,8 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   vline(xs[1],0.55,1.1*u); vline(xs[3],0.55,1.1*u);
   vline(xs[2],0.95,2.4*u);              // centre split between :00–:29 and :30–:59
   const pad=rh*0.22, cs=rh*0.64;
-  const lab=Math.min(rh*0.6,26);
+  const cap=opts.plain?44:26; const lab=Math.min(rh*0.6,cap);
+  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
@@ -946,7 +974,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
     const q=state.squares[i]; if(!q.name.trim()) continue;
     const x=xs[c.name], w=cw[c.name];
     const room=w-pad*2-(q.paid? cs+pad*0.7 : 0);
-    ctx.fillStyle='#121212'; fitFont(ctx,q.name.trim(),OS,700,Math.min(rh*0.58,26),room,Math.max(9,rh*0.3)); ctx.textBaseline='middle';
+    ctx.fillStyle='#121212'; fitFont(ctx,q.name.trim(),OS,700,nameBase,room,Math.max(9,rh*0.3)); ctx.textBaseline='middle';
     if(c.name===0){ ctx.textAlign='right'; ctx.fillText(q.name.trim(),x+w-pad,my+u); if(q.paid) drawCheck(ctx,x+pad,my-cs/2,cs,th.check); }
     else { ctx.textAlign='left'; ctx.fillText(q.name.trim(),x+pad,my+u); if(q.paid) drawCheck(ctx,x+w-pad-cs,my-cs/2,cs,th.check); }
   }
@@ -968,52 +996,67 @@ function drawTable(ctx,tx,ty,tw,rh,th,opts){
   for(const x of xs){ ctx.moveTo(x,ty); ctx.lineTo(x,ty+tH); }
   ctx.stroke();
   const pad=rh*0.2, cs=rh*0.62;
+  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[two?0:1],pad,cs,opts.plain?Math.min(rh*0.44,38):rh*0.5,Math.max(9,rh*0.26));
+  const labSize=opts.plain?Math.min(rh*0.44,38):rh*0.5;
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     // spot label
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
     if(paidCell){ const ins=lw*0.65; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins,y+ins,cw[c.num]-2*ins,rh-2*ins); }
-    ctx.fillStyle=paidCell?'#ffffff':'#1b1b1b'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${paidCell?700:400} ${rh*0.5}px ${OS}`;
+    ctx.fillStyle=paidCell?'#ffffff':'#1b1b1b'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${paidCell?700:400} ${labSize}px ${OS}`;
     ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+1);
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
     const q=state.squares[i]; if(!q.name.trim()) continue;
     const x=xs[c.name], w=cw[c.name];
     const room=w-pad*2-(q.paid? cs+pad*0.6 : 0);
-    ctx.fillStyle='#111'; fitFont(ctx,q.name.trim(),OS,700,rh*0.5,room,Math.max(9,rh*0.26)); ctx.textBaseline='middle';
+    ctx.fillStyle='#111'; fitFont(ctx,q.name.trim(),OS,700,nameBase,room,Math.max(9,rh*0.26)); ctx.textBaseline='middle';
     if(two && c.name===0){ ctx.textAlign='right'; ctx.fillText(q.name.trim(),x+w-pad,my+1); if(q.paid) drawCheck(ctx,x+pad,my-cs/2,cs,th.check); }
     else { ctx.textAlign='left'; ctx.fillText(q.name.trim(),x+pad,my+1); if(q.paid) drawCheck(ctx,x+w-pad-cs,my-cs/2,cs,th.check); }
   }
   ctx.lineWidth=lw*1.3; ctx.strokeRect(tx,ty,tw,tH);
 }
+const PLAIN_THEME={cell:'#ffffff', table:'#333333', check:'#00B050'};
+function drawPlain(ctx,W,H,opts){
+  // Plain version: just the table on white, filling the page.
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+  const R=fmt().rows, m=Math.round(W*0.04);
+  const rh=Math.min({15:84,18:76,30:62}[state.tableRows]||70,(H-2*m)/R);
+  const tw=W-2*m, tH=rh*R, ty=Math.round((H-tH)/2);
+  if(state.show.table!==false) drawTable(ctx,m,ty,tw,rh,PLAIN_THEME,{...opts,plain:true});
+  else { ctx.fillStyle='#999'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`600 ${W*0.03}px ${OS}`; ctx.fillText('The table is switched off',W/2,H/2); }
+}
 function drawPoster(ctx,W,H,opts={}){
   const th=THEMES[state.theme]; hits=[];
+  if(state.layout==='plain'){ ctx.save(); drawPlain(ctx,W,H,opts); ctx.restore(); return; }
   ctx.save();
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,th.bgTop); g.addColorStop(1,th.bgBot);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(state.decorations) drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
   const topPad=44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
+  const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
   for(;;){
-    blocks=buildBlocks(ctx,W,k,th); footH=state.footer.trim()?84*k:20*k;
-    head=topPad*k+blocks.reduce((a,b)=>a+b.h,0)+gapT*k*2+footH+botPad*k;
-    if((H-head)/R>=minRow || k<=0.5) break;
+    blocks=buildBlocks(ctx,W,k,th); footH=(showFooter&&state.footer.trim())?84*k:20*k;
+    head=topPad*k+blocks.reduce((a,b)=>a+b.h,0)+(showTable?gapT*k*2:0)+footH+botPad*k;
+    if(!showTable || (H-head)/R>=minRow || k<=0.5) break;
     k-=0.03;
   }
   const rh=Math.max(16,Math.min(maxRow,(H-head)/R));
-  const tableH=rh*R;
+  const tableH=showTable? rh*R : 0;
   const extra=Math.max(0,H-head-tableH);
-  const items=[...blocks,{h:tableH+gapT*k*2,table:true},{h:footH,footer:true}];
+  const items=[...blocks]; if(showTable) items.push({h:tableH+gapT*k*2,table:true}); items.push({h:footH,footer:true});
   const gap=Math.min(extra/(items.length+1),36);
   let y=topPad*k+(extra-gap*(items.length-1))/2;
   const tw = F.cols===2 ? (R>=18 ? W*0.82 : Math.min(W*0.8, Math.max(W*0.72, rh*16.5))) : Math.min(W*0.62, Math.max(W*0.5, rh*15));
   if(state.decorations && th.deco==='gothic'){
-    let yy=y, tableTop=y; for(const it of items){ if(it.table){ tableTop=yy+gapT*k; break; } yy+=it.h+gap; }
+    let yy=y, tableTop=null; for(const it of items){ if(it.table){ tableTop=yy+gapT*k; break; } if(it.footer){ tableTop=yy; break; } yy+=it.h+gap; }
+    if(tableTop==null || tableTop-y<80) tableTop=H-60;
     drawGothicArch(ctx,W,Math.max(26,y-30*k),y+(tableTop-y)*0.3,tableTop-6,'#d9b46a');
   }
   for(const it of items){
     if(it.table){ drawTable(ctx,(W-tw)/2,y+gapT*k,tw,rh,th,opts); }
-    else if(it.footer){ if(state.footer.trim()){ ctx.fillStyle=th.footer; ctx.textAlign='center'; ctx.textBaseline='middle';
+    else if(it.footer){ if(showFooter && state.footer.trim()){ ctx.fillStyle=th.footer; ctx.textAlign='center'; ctx.textBaseline='middle';
         fitFont(ctx,state.footer.trim(),th.titleFont||PF,th.titleFont?400:700,(th.titleFont?58:48)*k,W*0.7,14); ctx.fillText(state.footer.trim(),W/2,y+it.h/2); } }
     else it.draw(y);
     y+=it.h+gap;
@@ -1115,7 +1158,7 @@ function teamCard(side){
   makeDropTarget(el,()=>state[side]);
 }
 const hasLogo=a=>!!(uploadedLogos[a]||BUILTIN_LOGOS[a]);
-function refreshBanner(){ const b=$('#logoBanner'); if(b) b.hidden = (hasLogo(state.away) && hasLogo(state.home)) || !state.showLogos; }
+function refreshBanner(){ const b=$('#logoBanner'); if(b) b.hidden = (hasLogo(state.away) && hasLogo(state.home)) || !state.showLogos || state.show.game===false || state.layout==='plain'; }
 function refreshTeams(){
   refreshBanner();
   for(const side of ['away','home']){
@@ -1340,6 +1383,11 @@ function setTableRows(n){
   state.tableRows=n; state.squares=state.boards[n]; if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); persist(); render();
   toast(`Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`);
 }
+function updateLayoutSeg(){
+  $('#segLayout').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===state.layout));
+  $('#layoutNote').textContent = state.layout==='plain' ? 'Only the table, on white — no headline, teams or theme.' : '';
+}
+$('#segLayout').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ state.layout=b.dataset.layout; updateLayoutSeg(); persist(); render(); }));
 function buildSeg(){
   $('#segSize').innerHTML=Object.entries(SIZES).map(([k,s])=>`<button data-size="${k}" aria-pressed="${state.size===k}">${s.label}</button>`).join('');
   $('#segSize').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ state.size=b.dataset.size; updateSeg(); persist(); render(); }));
@@ -1386,7 +1434,7 @@ async function makeBlob(fmt){
 }
 function fileName(ext){
   const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  return `hockey-seconds-${slug(state.away)}-at-${slug(state.home)}-${state.date||'game'}-${state.size}.${ext}`;
+  return `hockey-seconds-${slug(state.away)}-at-${slug(state.home)}-${state.date||'game'}-${state.size}${state.layout==='plain'?'-plain':''}.${ext}`;
 }
 async function saveBlob(blob,name){
   const dl=await getDownloads();
@@ -1445,7 +1493,20 @@ document.querySelectorAll('.modal').forEach(m=>{
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
 
 /* ===================== INIT ===================== */
-function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
+function isShown(key){ return key==='logos' ? !!state.showLogos : state.show[key]!==false; }
+function refreshSwitches(){
+  document.querySelectorAll('.sw[data-show]').forEach(b=>{ const on=isShown(b.dataset.show);
+    b.setAttribute('aria-checked',on); b.closest('details').classList.toggle('is-off',!on); b.title= on? 'Shown on poster — click to hide' : 'Hidden — click to show on poster'; });
+}
+document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  const key=b.dataset.show, on=!isShown(key);
+  if(key==='logos') state.showLogos=on; else state.show[key]=on;
+  refreshSwitches(); persist(); render();
+  const names={table:'Table',game:'Game & teams',logos:'Team logos',prizes:'Prizes & price',headline:'Headline, subtitle & footer'};
+  toast(`${names[key]} ${on?'shown on':'hidden from'} the poster`);
+}));
+function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
 initUI();
 loadStoredLogos();
 Promise.all([
@@ -1455,7 +1516,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.6.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
