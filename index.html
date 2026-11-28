@@ -941,8 +941,8 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   for(let r=5;r<R;r+=5) hline(r,0.75,1.5*u);
   vline(xs[1],0.55,1.1*u); vline(xs[3],0.55,1.1*u);
   vline(xs[2],0.95,2.4*u);              // centre split between :00–:29 and :30–:59
-  const pad=rh*0.22, cs=rh*0.64;
-  const cap=44; ctx.font=`800 100px ${OS}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
+  const pad=Math.min(rh*0.22,cw[0]*0.04), cs=Math.min(rh*0.64,cw[0]*0.13);
+  const cap=opts.plain?64:44; ctx.font=`800 100px ${OS}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
@@ -975,10 +975,10 @@ function drawTable(ctx,tx,ty,tw,rh,th,opts){
   for(let r=0;r<=R;r++){ ctx.moveTo(tx,ty+r*rh); ctx.lineTo(tx+tw,ty+r*rh); }
   for(const x of xs){ ctx.moveTo(x,ty); ctx.lineTo(x,ty+tH); }
   ctx.stroke();
-  const pad=rh*0.2, cs=rh*0.62;
-  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[two?0:1],pad,cs,opts.plain?Math.min(rh*0.44,38):rh*0.5,Math.max(9,rh*0.26));
+  const pad=Math.min(rh*0.2,cw[two?0:1]*0.04), cs=Math.min(rh*0.62,cw[two?0:1]*0.13);
+  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[two?0:1],pad,cs,opts.plain?Math.min(rh*0.44,60):rh*0.5,Math.max(9,rh*0.26));
   ctx.font=`700 100px ${OS}`; const labFit=cw[two?1:0]*0.84/ctx.measureText(spotLabel(F.spots-1)).width*100;
-  const labSize=Math.min(opts.plain?Math.min(rh*0.44,38):rh*0.5, labFit);
+  const labSize=Math.min(opts.plain?Math.min(rh*0.44,64):rh*0.5, labFit);
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     // spot label
@@ -1001,7 +1001,7 @@ function drawPlain(ctx,W,H,opts){
   // Plain version: just the table on white, filling the page.
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
   const R=fmt().rows, m=Math.round(W*0.04);
-  const rh=Math.min({15:84,18:76,30:62}[state.tableRows]||70,(H-2*m)/R);
+  const rh=(H-2*m)/R;   // rows stretch to fill the whole page
   const tw=W-2*m, tH=rh*R, ty=Math.round((H-tH)/2);
   if(state.show.table!==false) drawTable(ctx,m,ty,tw,rh,PLAIN_THEME,{...opts,plain:true});
   else { ctx.fillStyle='#999'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`600 ${W*0.03}px ${OS}`; ctx.fillText('The table is switched off',W/2,H/2); }
@@ -1504,7 +1504,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.7.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
