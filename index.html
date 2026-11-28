@@ -357,7 +357,12 @@ const SIZES = {
   story: {w:1080,h:1920,label:'Story 9:16',note:'1080 × 1920 — Stories, Reels, Status'},
 };
 
+const STD_FONT="Arial, 'Helvetica Neue', Helvetica, sans-serif";
 const THEMES = {
+  plain:{label:'Plain (standard fonts, no graphics)', bgTop:'#ffffff', bgBot:'#ffffff', blob:'0,0,0',
+    gold:['#111111','#111111'], title2:'#111111', text:'#333333', body:'#111111',
+    table:'#555555', cell:'#ffffff', check:'#00B050', footer:'#333333', badge:'#111111',
+    deco:'none', font:STD_FONT, noIcons:true, noBadge:true, plainText:true},
   gothic:{label:'Gothic romance (burgundy & gold)', bgTop:'#240b1b', bgBot:'#09080a', blob:'110,22,52',
     gold:['#f5dc98','#b8862f'], title2:'#efe2c4', text:'#e8d9b5', body:'#f6ecd6',
     table:'#c49a4a', cell:'rgba(251,246,234,0.97)', check:'#00B050', footer:'#d9b46a', badge:'#7a0f1a', badgeLine:'#d9b46a',
@@ -823,26 +828,27 @@ function titleIcons(ctx,th,xL,xR,y,k){
 /* ===================== POSTER LAYOUT ===================== */
 let hits=[];
 function buildBlocks(ctx,W,k,th){
+  const HF=th.font||PF, SF=th.font||LO, SUBSTYLE=th.plainText?'':'italic', SUBW=th.plainText?400:600;
   const B=[], cx=W/2, s=state;
   const SH=s.show||{};
   if(SH.headline!==false && s.title.trim()) B.push({h:84*k, draw(y){
     const text=s.title.trim(); const sp=text.indexOf(' ');
     const a = sp>0? text.slice(0,sp) : text, b = sp>0? text.slice(sp) : '';
-    const TF=th.titleFont||PF, TW=th.titleFont?400:900;
+    const TF=th.titleFont||HF, TW=th.titleFont?400:(th.plainText?700:900);
     const size=fitFont(ctx,text,TF,TW,(th.titleFont?80:68)*k,W*0.74,20);
     ctx.font=`${TW} ${size}px ${TF}`; const wa=ctx.measureText(a).width, wb=ctx.measureText(b).width, tw=wa+wb;
     const x0=cx-tw/2, my=y+this.h/2; ctx.textBaseline='middle'; ctx.textAlign='left';
     const g=ctx.createLinearGradient(0,my-size/2,0,my+size/2); g.addColorStop(0,th.gold[0]); g.addColorStop(1,th.gold[1]);
     ctx.fillStyle=g; ctx.fillText(a,x0,my+2*k);
     ctx.fillStyle=th.title2; ctx.fillText(b,x0+wa,my+2*k);
-    titleIcons(ctx,th,x0-42*k,x0+tw+42*k,my,k);
+    if(!th.noIcons) titleIcons(ctx,th,x0-42*k,x0+tw+42*k,my,k);
   }});
   if(SH.headline!==false && s.subtitle.trim()){
     const ks=Math.min(k,1.3);   // subtitle grows a little, never so much that it gets cut off
-    ctx.font=`italic 600 ${34*ks}px ${LO}`;
+    ctx.font=`${SUBSTYLE} ${SUBW} ${34*ks}px ${SF}`;
     const lines=s.subtitle.trim().split(/\n+/).flatMap(par=>wrap(ctx,par.trim(),W*0.74)).slice(0,5);
     B.push({h:lines.length*43*ks+8*ks, draw(y){
-      ctx.font=`italic 600 ${34*ks}px ${LO}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font=`${SUBSTYLE} ${SUBW} ${34*ks}px ${SF}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
       lines.forEach((l,i)=>ctx.fillText(l,cx,y+4*ks+43*ks*(i+0.5)));
     }});
   }
@@ -852,7 +858,7 @@ function buildBlocks(ctx,W,k,th){
     // league / date header
     let yy=y;
     if(dateStr){ ctx.fillStyle=th.text; ctx.globalAlpha=.85; ctx.textAlign='center'; ctx.textBaseline='middle';
-      fitFont(ctx,dateStr,PF,700,31*k,W*0.8,12); ctx.fillText(dateStr,cx,yy+22*k); ctx.globalAlpha=1; yy+=48*k; } else yy+=8*k;
+      fitFont(ctx,dateStr,HF,700,31*k,W*0.8,12); ctx.fillText(dateStr,cx,yy+22*k); ctx.globalAlpha=1; yy+=48*k; } else yy+=8*k;
     // logos
     const logoY=yy+75*k;
     if(s.showLogos){
@@ -869,10 +875,10 @@ function buildBlocks(ctx,W,k,th){
     const an=(s.awayLabel||teamFull(s.away)), hn=(s.homeLabel||teamFull(s.home));
     const nameY=yy+32*k;
     ctx.fillStyle=th.title2; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const nk=Math.min(k,1.6); const sz=Math.min(fitFont(ctx,an,PF,700,40*nk,W*0.38,14), fitFont(ctx,hn,PF,700,40*nk,W*0.38,14));
-    ctx.font=`700 ${sz}px ${PF}`; ctx.fillText(an,xs[0],nameY); ctx.fillText(hn,xs[1],nameY);
+    const nk=Math.min(k,1.6); const sz=Math.min(fitFont(ctx,an,HF,700,40*nk,W*0.38,14), fitFont(ctx,hn,HF,700,40*nk,W*0.38,14));
+    ctx.font=`700 ${sz}px ${HF}`; ctx.fillText(an,xs[0],nameY); ctx.fillText(hn,xs[1],nameY);
     // "at" in the middle
-    { const vk=Math.min(k,1.6); ctx.font=`900 ${36*vk}px ${PF}`; const vg=ctx.createLinearGradient(0,0,0,1); ctx.fillStyle=th.gold? th.gold[1] : th.title2;
+    { const vk=Math.min(k,1.6); ctx.font=`900 ${36*vk}px ${HF}`; const vg=ctx.createLinearGradient(0,0,0,1); ctx.fillStyle=th.gold? th.gold[1] : th.title2;
       const vy=s.showLogos? (logoY+nameY)/2 : nameY; ctx.fillText('VS', cx, vy); }
     // divider
     const dy=yy+64*k+10*k; const dg=ctx.createLinearGradient(W*0.2,0,W*0.8,0);
@@ -884,25 +890,25 @@ function buildBlocks(ctx,W,k,th){
   if(SH.prizes!==false && prizes.length) B.push({h:58*k, draw(y){
     const t=prizes.join(' | ').replace(/^: /,'').replace(/\| : /,'| ');
     ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
-    fitFont(ctx,t,PF,900,44*k,W*0.84,12); ctx.fillText(t,cx,y+this.h/2);
+    fitFont(ctx,t,HF,900,44*k,W*0.84,12); ctx.fillText(t,cx,y+this.h/2);
   }});
   if(SH.prizes!==false && Number(s.price)>0) B.push({h:54*k, draw(y){
     const secs=Math.max(1,Number(s.seconds)||1);
     const t= fmt().numbered ? `${money(s.price)} a spot.` : secs===1 ? `${money(s.price)} per second.` : `${money(s.price)} a spot for ${secs} seconds.`;
-    const size=fitFont(ctx,t,PF,700,40*k,W*0.72,12); const tw=ctx.measureText(t).width;
-    const bw=62*k, bh=36*k, gap=14*k, x0=cx-(bw+gap+tw)/2, my=y+this.h/2;
+    const size=fitFont(ctx,t,HF,700,40*k,W*0.72,12); const tw=ctx.measureText(t).width;
+    const bw=th.noBadge?0:62*k, bh=36*k, gap=th.noBadge?0:14*k, x0=cx-(bw+gap+tw)/2, my=y+this.h/2;
     // ticket badge
-    ctx.fillStyle=th.badge; ctx.beginPath();
+    if(!th.noBadge){ ctx.fillStyle=th.badge; ctx.beginPath();
     const r=7*k; ctx.moveTo(x0+r,my-bh/2); ctx.lineTo(x0+bw-r,my-bh/2); ctx.quadraticCurveTo(x0+bw,my-bh/2,x0+bw,my-bh/2+r);
     ctx.lineTo(x0+bw,my-6*k); ctx.arc(x0+bw,my,6*k,-Math.PI/2,Math.PI/2,true); ctx.lineTo(x0+bw,my+bh/2-r);
     ctx.quadraticCurveTo(x0+bw,my+bh/2,x0+bw-r,my+bh/2); ctx.lineTo(x0+r,my+bh/2); ctx.quadraticCurveTo(x0,my+bh/2,x0,my+bh/2-r);
     ctx.lineTo(x0,my+6*k); ctx.arc(x0,my,6*k,Math.PI/2,-Math.PI/2,true); ctx.lineTo(x0,my-bh/2+r); ctx.quadraticCurveTo(x0,my-bh/2,x0+r,my-bh/2); ctx.fill(); if(th.badgeLine){ ctx.strokeStyle=th.badgeLine; ctx.lineWidth=2*k; ctx.stroke(); }
-    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${24*k}px ${OS}`; ctx.fillText('$',x0+bw/2,my+1*k);
-    ctx.fillStyle=th.body; ctx.textAlign='left'; ctx.font=`700 ${size}px ${PF}`; ctx.fillText(t,x0+bw+gap,my+2*k);
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${24*k}px ${OS}`; ctx.fillText('$',x0+bw/2,my+1*k); }
+    ctx.fillStyle=th.body; ctx.textAlign='left'; ctx.font=`700 ${size}px ${HF}`; ctx.fillText(t,x0+bw+gap,my+2*k);
   }});
   if(SH.prizes!==false && s.payLine.trim()) B.push({h:50*k, draw(y){
     ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
-    fitFont(ctx,s.payLine.trim(),PF,700,37*k,W*0.84,12); ctx.fillText(s.payLine.trim(),cx,y+this.h/2);
+    fitFont(ctx,s.payLine.trim(),HF,700,37*k,W*0.84,12); ctx.fillText(s.payLine.trim(),cx,y+this.h/2);
   }});
   return B;
 }
@@ -917,7 +923,7 @@ function sharedNameSize(ctx,ids,cellW,pad,cs,base,minS){
   let size=base;
   for(const i of ids){ const q=state.squares[i]; if(!q.name.trim()) continue;
     const room=cellW-pad*2-(q.paid? cs+pad*0.7 : 0);
-    const f=fitFont(ctx,q.name.trim(),OS,700,base,room,minS); if(f<size) size=f; }
+    const f=fitFont(ctx,q.name.trim(),TBLF,700,base,room,minS); if(f<size) size=f; }
   return Math.max(size, base*0.78);
 }
 function hexRgb(h){ const m=h.replace('#',''); return [parseInt(m.slice(0,2),16),parseInt(m.slice(2,4),16),parseInt(m.slice(4,6),16)]; }
@@ -941,19 +947,19 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   for(let r=1;r<R;r++) hline(r,0.22,0.9*u);
   vline(xs[1],0.3,0.9*u); vline(xs[2],0.3,0.9*u); vline(xs[3],0.3,0.9*u);
   const pad=Math.min(rh*0.22,cw[0]*0.04), cs=Math.min(rh*0.64,cw[0]*0.13);
-  const cap=opts.plain?64:44; ctx.font=`800 100px ${OS}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
+  const cap=opts.plain?64:44; ctx.font=`800 100px ${TBLF}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
     if(paidCell){ const ins=[u*0.5,u*0.5]; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins[0],y+u*0.5,cw[c.num]-ins[0]-ins[1],rh-u); }
-    ctx.fillStyle=paidCell?'#ffffff':dark; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${lab}px ${OS}`;
+    ctx.fillStyle=paidCell?'#ffffff':dark; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${lab}px ${TBLF}`;
     ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+u);
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
     const q=state.squares[i]; if(!q.name.trim()) continue;
     const x=xs[c.name], w=cw[c.name];
     const room=w-pad*2-(q.paid? cs+pad*0.7 : 0);
-    ctx.fillStyle='#121212'; fitFont(ctx,q.name.trim(),OS,700,nameBase,room,Math.max(9,rh*0.3)); ctx.textBaseline='middle';
+    ctx.fillStyle='#121212'; fitFont(ctx,q.name.trim(),TBLF,700,nameBase,room,Math.max(9,rh*0.3)); ctx.textBaseline='middle';
     if(c.name===0){ ctx.textAlign='right'; ctx.fillText(q.name.trim(),x+w-pad,my+u); if(q.paid) drawCheck(ctx,x+pad,my-cs/2,cs,th.check); }
     else { ctx.textAlign='left'; ctx.fillText(q.name.trim(),x+pad,my+u); if(q.paid) drawCheck(ctx,x+w-pad-cs,my-cs/2,cs,th.check); }
   }
@@ -976,25 +982,26 @@ function drawTable(ctx,tx,ty,tw,rh,th,opts){
   ctx.stroke();
   const pad=Math.min(rh*0.2,cw[two?0:1]*0.04), cs=Math.min(rh*0.62,cw[two?0:1]*0.13);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[two?0:1],pad,cs,opts.plain?Math.min(rh*0.44,60):rh*0.5,Math.max(9,rh*0.26));
-  ctx.font=`700 100px ${OS}`; const labFit=cw[two?1:0]*0.84/ctx.measureText(spotLabel(F.spots-1)).width*100;
+  ctx.font=`700 100px ${TBLF}`; const labFit=cw[two?1:0]*0.84/ctx.measureText(spotLabel(F.spots-1)).width*100;
   const labSize=Math.min(opts.plain?Math.min(rh*0.44,64):rh*0.5, labFit);
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     // spot label
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
     if(paidCell){ const ins=lw*0.65; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins,y+ins,cw[c.num]-2*ins,rh-2*ins); }
-    ctx.fillStyle=paidCell?'#ffffff':'#1b1b1b'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${paidCell?700:400} ${labSize}px ${OS}`;
+    ctx.fillStyle=paidCell?'#ffffff':'#1b1b1b'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${paidCell?700:400} ${labSize}px ${TBLF}`;
     ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+1);
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
     const q=state.squares[i]; if(!q.name.trim()) continue;
     const x=xs[c.name], w=cw[c.name];
     const room=w-pad*2-(q.paid? cs+pad*0.6 : 0);
-    ctx.fillStyle='#111'; fitFont(ctx,q.name.trim(),OS,700,nameBase,room,Math.max(9,rh*0.26)); ctx.textBaseline='middle';
+    ctx.fillStyle='#111'; fitFont(ctx,q.name.trim(),TBLF,700,nameBase,room,Math.max(9,rh*0.26)); ctx.textBaseline='middle';
     if(two && c.name===0){ ctx.textAlign='right'; ctx.fillText(q.name.trim(),x+w-pad,my+1); if(q.paid) drawCheck(ctx,x+pad,my-cs/2,cs,th.check); }
     else { ctx.textAlign='left'; ctx.fillText(q.name.trim(),x+pad,my+1); if(q.paid) drawCheck(ctx,x+w-pad-cs,my-cs/2,cs,th.check); }
   }
   ctx.lineWidth=lw*1.3; ctx.strokeRect(tx,ty,tw,tH);
 }
+let TBLF=OS;   // table font (standard font for the Plain theme)
 const PLAIN_THEME={cell:'#ffffff', table:'#333333', check:'#00B050'};
 function drawPlain(ctx,W,H,opts){
   // Plain version: just the table on white, filling the page.
@@ -1006,12 +1013,12 @@ function drawPlain(ctx,W,H,opts){
   else { ctx.fillStyle='#999'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`600 ${W*0.03}px ${OS}`; ctx.fillText('The table is switched off',W/2,H/2); }
 }
 function drawPoster(ctx,W,H,opts={}){
-  const th=THEMES[state.theme]; hits=[];
+  const th=THEMES[state.theme]; hits=[]; TBLF = th.font || OS;
   if(state.layout==='plain'){ ctx.save(); drawPlain(ctx,W,H,opts); ctx.restore(); return; }
   ctx.save();
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,th.bgTop); g.addColorStop(1,th.bgBot);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  if(state.decorations) drawBackdrop(ctx,W,H,th);
+  if(state.decorations && th.deco!=='none') drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
   const topPad=44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
@@ -1044,7 +1051,7 @@ function drawPoster(ctx,W,H,opts={}){
   for(const it of items){
     if(it.table){ drawTable(ctx,(W-tw)/2,y+gapT*k,tw,rh,th,opts); }
     else if(it.footer){ if(showFooter && state.footer.trim()){ ctx.fillStyle=th.footer; ctx.textAlign='center'; ctx.textBaseline='middle';
-        fitFont(ctx,state.footer.trim(),th.titleFont||PF,th.titleFont?400:700,(th.titleFont?58:48)*k,W*0.7,14); ctx.fillText(state.footer.trim(),W/2,y+it.h/2); } }
+        fitFont(ctx,state.footer.trim(),th.titleFont||th.font||PF,th.titleFont?400:700,(th.titleFont?58:48)*k,W*0.7,14); ctx.fillText(state.footer.trim(),W/2,y+it.h/2); } }
     else it.draw(y);
     y+=it.h+gap;
   }
@@ -1503,7 +1510,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.7.3';
+const APP_VERSION='1.8.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
