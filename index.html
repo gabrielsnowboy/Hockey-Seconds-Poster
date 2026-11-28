@@ -183,7 +183,7 @@
       <summary><span class="sumtxt">Game &amp; teams</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="game" aria-checked="true" aria-label="Show Game and teams on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="team" id="teamAway"></div>
-        <div style="display:flex;justify-content:center"><button class="btn small swap" id="btnSwap">⇅ Swap home / away</button></div>
+        <div style="display:flex;justify-content:center"><button class="btn small swap" id="btnSwap">⇅ Swap teams</button></div>
         <div class="team" id="teamHome"></div>
         <div class="row">
           <label class="f">Game date <input type="date" data-key="date"></label>
@@ -838,10 +838,12 @@ function buildBlocks(ctx,W,k,th){
     titleIcons(ctx,th,x0-42*k,x0+tw+42*k,my,k);
   }});
   if(SH.headline!==false && s.subtitle.trim()){
-    ctx.font=`italic 600 ${34*k}px ${LO}`; const lines=wrap(ctx,s.subtitle.trim(),W*0.72).slice(0,3);
-    B.push({h:lines.length*43*k+8*k, draw(y){
-      ctx.font=`italic 600 ${34*k}px ${LO}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
-      lines.forEach((l,i)=>ctx.fillText(l,cx,y+4*k+43*k*(i+0.5)));
+    const ks=Math.min(k,1.3);   // subtitle grows a little, never so much that it gets cut off
+    ctx.font=`italic 600 ${34*ks}px ${LO}`;
+    const lines=s.subtitle.trim().split(/\n+/).flatMap(par=>wrap(ctx,par.trim(),W*0.74)).slice(0,5);
+    B.push({h:lines.length*43*ks+8*ks, draw(y){
+      ctx.font=`italic 600 ${34*ks}px ${LO}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
+      lines.forEach((l,i)=>ctx.fillText(l,cx,y+4*ks+43*ks*(i+0.5)));
     }});
   }
   const dateStr=fmtDateShort(s.date,s.time);
@@ -867,10 +869,11 @@ function buildBlocks(ctx,W,k,th){
     const an=(s.awayLabel||teamFull(s.away)), hn=(s.homeLabel||teamFull(s.home));
     const nameY=yy+32*k;
     ctx.fillStyle=th.title2; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const sz=Math.min(fitFont(ctx,an,PF,700,40*k,W*0.4,14), fitFont(ctx,hn,PF,700,40*k,W*0.4,14));
+    const nk=Math.min(k,1.6); const sz=Math.min(fitFont(ctx,an,PF,700,40*nk,W*0.38,14), fitFont(ctx,hn,PF,700,40*nk,W*0.38,14));
     ctx.font=`700 ${sz}px ${PF}`; ctx.fillText(an,xs[0],nameY); ctx.fillText(hn,xs[1],nameY);
     // "at" in the middle
-    ctx.globalAlpha=.85; ctx.font=`italic 600 ${30*k}px ${LO}`; ctx.fillText('at', cx, s.showLogos? (logoY+nameY)/2 : nameY); ctx.globalAlpha=1;
+    { const vk=Math.min(k,1.6); ctx.font=`900 ${36*vk}px ${PF}`; const vg=ctx.createLinearGradient(0,0,0,1); ctx.fillStyle=th.gold? th.gold[1] : th.title2;
+      const vy=s.showLogos? (logoY+nameY)/2 : nameY; ctx.fillText('VS', cx, vy); }
     // divider
     const dy=yy+64*k+10*k; const dg=ctx.createLinearGradient(W*0.2,0,W*0.8,0);
     dg.addColorStop(0,'rgba(196,154,74,0)'); dg.addColorStop(.5,th.table); dg.addColorStop(1,'rgba(196,154,74,0)');
@@ -939,7 +942,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   vline(xs[1],0.55,1.1*u); vline(xs[3],0.55,1.1*u);
   vline(xs[2],0.95,2.4*u);              // centre split between :00–:29 and :30–:59
   const pad=rh*0.22, cs=rh*0.64;
-  const cap=opts.plain?44:26; const lab=Math.min(rh*0.6,cap);
+  const cap=44; ctx.font=`800 100px ${OS}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
@@ -974,7 +977,8 @@ function drawTable(ctx,tx,ty,tw,rh,th,opts){
   ctx.stroke();
   const pad=rh*0.2, cs=rh*0.62;
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[two?0:1],pad,cs,opts.plain?Math.min(rh*0.44,38):rh*0.5,Math.max(9,rh*0.26));
-  const labSize=opts.plain?Math.min(rh*0.44,38):rh*0.5;
+  ctx.font=`700 100px ${OS}`; const labFit=cw[two?1:0]*0.84/ctx.measureText(spotLabel(F.spots-1)).width*100;
+  const labSize=Math.min(opts.plain?Math.min(rh*0.44,38):rh*0.5, labFit);
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     // spot label
@@ -1013,19 +1017,26 @@ function drawPoster(ctx,W,H,opts={}){
   const topPad=44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
-  for(;;){
-    blocks=buildBlocks(ctx,W,k,th); footH=(showFooter&&state.footer.trim())?84*k:20*k;
-    head=topPad*k+blocks.reduce((a,b)=>a+b.h,0)+(showTable?gapT*k*2:0)+footH+botPad*k;
-    if(!showTable || (H-head)/R>=minRow || k<=0.5) break;
-    k-=0.03;
+  const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?84*kk:20*kk;
+    head=topPad*kk+blocks.reduce((a,b)=>a+b.h,0)+(showTable?gapT*kk*2:0)+footH+botPad*kk; };
+  measure(1);
+  if(showTable && (H-head)/R<minRow){
+    // not enough room: shrink the header until the rows are readable
+    for(;;){ if((H-head)/R>=minRow || k<=0.5) break; k-=0.03; measure(k); }
+  } else {
+    // spare room: grow the header and the rows together so the poster is filled
+    const KMAX = showTable ? 1.7 : 2.2;
+    const fits=kk=>{ measure(kk); return head + (showTable? R*maxRow*kk : 0) <= H; };
+    if(fits(1)){ let lo=1, hi=KMAX; if(fits(hi)) lo=hi; else for(let n=0;n<14;n++){ const mid=(lo+hi)/2; if(fits(mid)) lo=mid; else hi=mid; } k=lo; }
+    measure(k);
   }
-  const rh=Math.max(16,Math.min(maxRow,(H-head)/R));
+  const rh=Math.max(16,Math.min(maxRow*Math.max(1,k),(H-head)/R));
   const tableH=showTable? rh*R : 0;
   const extra=Math.max(0,H-head-tableH);
   const items=[...blocks]; if(showTable) items.push({h:tableH+gapT*k*2,table:true}); items.push({h:footH,footer:true});
-  const gap=Math.min(extra/(items.length+1),36);
+  const gap=Math.min(extra/(items.length+1),48);
   let y=topPad*k+(extra-gap*(items.length-1))/2;
-  const tw = F.cols===2 ? (R>=18 ? W*0.82 : Math.min(W*0.8, Math.max(W*0.72, rh*16.5))) : Math.min(W*0.62, Math.max(W*0.5, rh*15));
+  const tw = F.cols===2 ? (R>=18 ? W*0.82 : Math.min(W*0.82, Math.max(W*0.72, rh*16.5))) : Math.min(W*0.62, Math.max(W*0.5, rh*15));
   if(state.decorations && th.deco==='gothic'){
     let yy=y, tableTop=null; for(const it of items){ if(it.table){ tableTop=yy+gapT*k; break; } if(it.footer){ tableTop=yy; break; } yy+=it.h+gap; }
     if(tableTop==null || tableTop-y<80) tableTop=H-60;
@@ -1119,7 +1130,7 @@ function teamCard(side){
   const el=$(side==='away'?'#teamAway':'#teamHome');
   el.innerHTML=`<canvas width="152" height="120"></canvas>
    <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-     <div class="side">${side==='away'?'Away team':'Home team'}</div>
+     <div class="side">${side==='away'?'Team 1 (left)':'Team 2 (right)'}</div>
      <select aria-label="${side} team">${TEAMS.map(t=>`<option value="${t.abbr}">${t.city} ${t.name}</option>`).join('')}</select>
      <input type="text" aria-label="${side} team name on poster" placeholder="Name on poster">
      <div class="logo-status"></div>
@@ -1493,7 +1504,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.6.1';
+const APP_VERSION='1.7.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
