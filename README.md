@@ -12,7 +12,10 @@ Make "hockey seconds" fundraiser posters in your browser:
 - Set the date, time, prizes and price per spot
 - Turn each part of the poster on or off with the switch on its section (table, game & teams, prizes & price, headline)
 - Choose **Full poster** or **Plain table** (just the table on white, no theme)
-- Choose a theme: Plain (standard fonts, no graphics), Gothic romance, Burgundy & gold, Blush & roses, Ice rink, or Black & gold
+- Choose a theme:
+  - **Everyday:** Plain, Gothic romance, Burgundy & gold, Blush & roses, Ice rink, Black & gold
+  - **Seasons:** Spring & Easter, Summer, Fall & Thanksgiving, Winter
+  - **Holidays:** Valentine's Day, St. Patrick's Day, Canada Day, Halloween, Christmas, New Year's
 - Export as **PNG, JPG, WEBP or PDF** in poster (3:4), post (4:5), square or Story (9:16) sizes
 - Share straight to Facebook, Instagram and other apps from your phone
 
@@ -67,7 +70,7 @@ After the first visit, the app also works **offline**.
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v1.8.3';` to a new number, for example `'v1.8.4'`.
+2. Open `sw.js` and change `const VERSION = 'v1.9.1';` to a new number, for example `'v1.9.2'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
