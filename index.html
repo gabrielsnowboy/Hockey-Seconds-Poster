@@ -399,7 +399,7 @@ function defaultSquares(){
   return s;
 }
 const DEFAULT = {
-  tableRows:15, layout:'full', show:{headline:true, game:true, prizes:true, table:true}, theme:'gothic', themeV:3, decorations:true, showLogos:true,
+  tableRows:15, layout:'full', show:{headline:true, game:true, prizes:true, table:true}, theme:'plain', themeV:4, decorations:true, showLogos:true,
   title:'WEDDING FUNDRAISER!',
   subtitle:'Helping my sister raise funds for her wedding in October 2027!',
   away:'LAK', home:'MTL', awayLabel:'', homeLabel:'',
@@ -413,7 +413,7 @@ const DEFAULT = {
 
 const KEY='hockeySquaresPoster.v1', LOGO_KEY='hockeySquaresPoster.logos.v1';
 function load(){
-  try{ const raw=localStorage.getItem(KEY); if(raw){ const o=JSON.parse(raw); if(o.themeV!==3){ if(!o.themeV || o.theme==='burgundy') o.theme='gothic'; o.themeV=3; } return normalize(o); } }catch(e){}
+  try{ const raw=localStorage.getItem(KEY); if(raw){ const o=JSON.parse(raw); if(o.themeV!==4){ o.theme='plain'; o.themeV=4; } /* one-time switch to the new Plain default */ return normalize(o); } }catch(e){}
   return normalize({});
 }
 function normalize(o){
@@ -429,7 +429,7 @@ function normalize(o){
     boards[k]=Array.from({length:FORMATS[k].spots},(_,i)=>({name:String(arr[i]?.name||''), paid:!!arr[i]?.paid})); }
   s.boards=boards; s.squares=boards[s.tableRows];
   if(!TEAM[s.away]) s.away='LAK'; if(!TEAM[s.home]) s.home='MTL';
-  if(!SIZES[s.size]) s.size='poster'; if(!THEMES[s.theme]) s.theme='gothic';
+  if(!SIZES[s.size]) s.size='poster'; if(!THEMES[s.theme]) s.theme='plain';
   return s;
 }
 let state = load();
@@ -1510,7 +1510,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.8.0';
+const APP_VERSION='1.8.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
