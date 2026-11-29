@@ -468,7 +468,22 @@ const DEFAULT = {
 const KEY='hockeySquaresPoster.v1', LOGO_KEY='hockeySquaresPoster.logos.v1';
 function load(){
   try{ const raw=localStorage.getItem(KEY); if(raw){ const o=JSON.parse(raw); if(o.themeV!==4){ o.theme='plain'; o.themeV=4; } /* one-time switch to the new Plain default */ return normalize(o); } }catch(e){}
-  return normalize({});
+  return firstVisitState();
+}
+// First visit: a blank 15-row table, only the table and a random matchup shown
+function firstVisitState(){
+  const s=normalize({});
+  const pick=()=>TEAMS[Math.floor(Math.random()*TEAMS.length)].abbr;
+  let a=pick(), b=pick(); while(b===a) b=pick();
+  const d=new Date();
+  Object.assign(s,{ away:a, home:b, awayLabel:'', homeLabel:'',
+    tableRows:15, layout:'full', theme:'plain', size:'poster',
+    show:{headline:false, game:true, prizes:false, table:true},
+    title:'HOCKEY SECONDS FUNDRAISER!', subtitle:'', seconds:2,
+    date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}` });
+  for(const k of Object.keys(FORMATS)) s.boards[k]=EMPTY_SQUARES(FORMATS[k].spots);
+  s.squares=s.boards[15];
+  return s;
 }
 function normalize(o){
   const s = Object.assign(structuredClone(DEFAULT), o||{});
@@ -1701,7 +1716,7 @@ Promise.all([
 document.fonts && document.fonts.ready.then(()=>render());
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='1.9.1';
+const APP_VERSION='1.9.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
