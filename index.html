@@ -324,6 +324,18 @@
   .sq>label input{margin:0;width:20px;height:20px}
   .sq>.ptag{grid-area:card;margin:0;padding:0}
   .paidkey{color:var(--muted);font-weight:600}
+  .otbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#fff}
+  .otfields{display:flex;flex-direction:column;gap:8px}.otfields[hidden]{display:none}
+  .otval{font-size:20px;font-weight:800;color:#8a6500;padding:6px 0}
+  .otbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .money{border:1px solid var(--line);border-radius:12px;background:#fcfaf7;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+  .money h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .money .mrow{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:3px 0}
+  .money .mrow span:first-child{color:#444}
+  .money .mrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .money .msub{color:var(--muted);font-size:12px;font-weight:500}
+  .money hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+  .money .good{color:#137a37}.money .bad{color:#b3261e}.money .big{font-size:15px}
   .toprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:-2px}
   .progress .ptxt .profit{padding:0 8px;border-radius:999px}
   .progress .ptxt .profit.pos{background:#e5f6ea;color:#137a37}
@@ -458,7 +470,26 @@
           <label class="f">Seconds per spot <input type="number" min="1" step="1" data-key="seconds"></label>
         </div>
         <label class="f">Payment line <input type="text" data-key="payLine"></label>
-        <div class="hint">Leave an amount blank or 0 to hide that prize. Set seconds per spot to <b>1</b> and the poster says “$80 per second.”</div>
+        <div class="hint">Leave an amount blank or 0 to hide that prize. Set seconds per spot to <b>1</b> and the poster says “<span id="perSecEx">$75</span> per second.”</div>
+        <div class="otbox">
+          <label class="check"><input type="checkbox" data-key="otOn"> 🏆 <b>OT pot</b> — a growing prize for an overtime game-winning goal</label>
+          <div id="otFields" class="otfields">
+            <div class="row">
+              <label class="f">Pot label <input type="text" data-key="otLabel"></label>
+              <label class="f">Carried over from past games ($) <input type="number" min="0" step="1" data-key="otCarry"></label>
+            </div>
+            <div class="row">
+              <label class="f">Added this game ($) <input type="number" min="0" step="1" data-key="otAdd"></label>
+              <div class="f"><span>OT pot this game</span><div class="otval" id="otTotal">$0</div></div>
+            </div>
+            <div class="otbtns">
+              <button class="btn small" id="btnOtRoll">🔁 No OT winner — roll pot to next game</button>
+              <button class="btn small" id="btnOtWon">🏆 OT goal — pot won</button>
+            </div>
+            <div class="hint">The pot shows on the poster with the other prizes. “Added this game” comes out of this game’s money; if nobody wins it in overtime, press <b>Roll pot</b> and the whole pot carries into the next game (also into a <b>＋ New set</b>).</div>
+          </div>
+        </div>
+        <div class="money" id="moneyBox" aria-live="polite"></div>
       </div>
     </details>
 
@@ -799,7 +830,7 @@ const DEFAULT = {
   subtitle:'Helping my sister raise funds for her wedding in October 2027!',
   away:'LAK', home:'MTL', awayLabel:'', homeLabel:'',
   date:'2026-11-23', time:'19:30',
-  splitLabel:'SPLIT', split:1200, lastLabel:'LAST GOAL', lastGoal:2800,
+  splitLabel:'SPLIT', split:1200, lastLabel:'LAST GOAL', lastGoal:2800, otOn:false, otLabel:'OT POT', otCarry:0, otAdd:0,
   price:150, seconds:2, payLine:'Pay now or once all spots are filled.',
   footer:'Thank you for your support!',
   size:'poster', scale:2,
@@ -1453,6 +1484,7 @@ function buildCompactBlocks(ctx,W,k,th){
   if(SH.prizes!==false){
     const prizes=[]; if(Number(s.split)>0) prizes.push(`${(s.splitLabel||'').trim()}: ${money(s.split)}`);
     if(Number(s.lastGoal)>0) prizes.push(`${(s.lastLabel||'').trim()}: ${money(s.lastGoal)}`);
+    if(s.otOn && otPot()>0) prizes.push(`${(s.otLabel||'OT POT').trim()}: ${money(otPot())}`);
     const pz=prizes.join(' | ').replace(/^: /,'').replace(/\| : /,'| ');
     let pr=''; if(Number(s.price)>0){ const secs=Math.max(1,Number(s.seconds)||1);
       pr= fmt().numbered ? `${money(s.price)} a spot` : secs===1 ? `${money(s.price)} per second` : `${money(s.price)} a spot for ${secs} seconds`; }
@@ -1527,6 +1559,7 @@ function buildBlocks(ctx,W,k,th){
   }});
   const prizes=[]; if(Number(s.split)>0) prizes.push(`${(s.splitLabel||'').trim()}: ${money(s.split)}`);
   if(Number(s.lastGoal)>0) prizes.push(`${(s.lastLabel||'').trim()}: ${money(s.lastGoal)}`);
+  if(s.otOn && otPot()>0) prizes.push(`${(s.otLabel||'OT POT').trim()}: ${money(otPot())}`);
   if(SH.prizes!==false && prizes.length) B.push({h:58*k, draw(y){
     const t=prizes.join(' | ').replace(/^: /,'').replace(/\| : /,'| ');
     ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -1809,8 +1842,44 @@ function focusSquare(i){
   row.querySelector('input[type=text]').focus({preventScroll:true});
 }
 /* profit = money collected (paid spots) minus the two prizes */
+/* Prizes tab: every money calculation, line by line */
+const otPot = () => state.otOn ? (Number(state.otCarry)||0)+(Number(state.otAdd)||0) : 0;
+const otSetAside = () => state.otOn ? (Number(state.otAdd)||0) : 0;
+function renderMoney(){
+  const of=document.getElementById('otFields'); if(of) of.hidden=!state.otOn;
+  const ot=document.getElementById('otTotal'); if(ot) ot.textContent=`${money(Number(state.otCarry)||0)} + ${money(Number(state.otAdd)||0)} = ${money((Number(state.otCarry)||0)+(Number(state.otAdd)||0))}`;
+  const box=document.getElementById('moneyBox'); if(!box) return;
+  const F=fmt(), price=Number(state.price)||0, N=F.spots-(F.reverse?1:0);
+  const sq=visibleSpots().filter((q,i)=>sellable(i)), taken=sq.filter(q=>q.name.trim()).length, paid=sq.filter(q=>q.paid&&q.name.trim()).length, unpaid=taken-paid;
+  const p1=Number(state.split)||0, p2=Number(state.lastGoal)||0, otA=otSetAside(), prizes=p1+p2+otA;
+  const l1=(state.splitLabel||'Prize 1').trim()||'Prize 1', l2=(state.lastLabel||'Prize 2').trim()||'Prize 2';
+  const collected=paid*price, owed=unpaid*price, full=N*price, ifAllPay=taken*price;
+  const profitNow=collected-prizes, profitFull=full-prizes, profitTaken=ifAllPay-prizes;
+  const need=price>0 ? Math.max(0,Math.ceil(prizes/price)) : 0, moreNeeded=Math.max(0,need-paid);
+  const unit = Number(state.seconds)===1 ? 'second' : 'spot';
+  const row=(a,b,cls='',sub='')=>`<div class="mrow ${cls}"><span>${a}${sub?` <span class="msub">${sub}</span>`:''}</span><b>${b}</b></div>`;
+  const pe=document.getElementById('perSecEx'); if(pe) pe.textContent=money(price);
+  box.innerHTML=`<h4>Money summary · ${F.label}</h4>`+
+    row('Price',`${money(price)} per ${unit}`)+
+    row('Spots taken',`${taken} of ${N}`,'',`${N-taken} open`)+
+    '<hr>'+
+    row('Paid',money(collected),'good',`${paid} × ${money(price)}`)+
+    row('Not paid yet',money(owed),unpaid?'bad':'',`${unpaid} × ${money(price)}`)+
+    row('If everyone named pays',money(ifAllPay),'',`${taken} × ${money(price)}`)+
+    row('Full board',money(full),'',`${N} × ${money(price)}`)+
+    '<hr>'+
+    (p1?row(l1,money(p1)):'')+(p2?row(l2,money(p2)):'')+
+    (state.otOn?row(`Into ${(state.otLabel||'OT pot').trim()} this game`,money(otA),'',`pot ${money(otPot())} incl. ${money(Number(state.otCarry)||0)} carried over`):'')+
+    row(state.otOn?'Prizes + pot total':'Prizes total',money(prizes))+
+    row('Paid spots needed to cover prizes', price>0?String(need):'—','', price>0?(moreNeeded?`${moreNeeded} more to go`:'covered ✓'):'set a price')+
+    '<hr>'+
+    row('Profit now',money(Math.max(0,profitNow)),'big '+(profitNow>0?'good':''), profitNow<0?`${money(-profitNow)} short of the prizes`:`${money(collected)} − ${money(prizes)}`)+
+    row('Profit if everyone named pays',money(Math.max(0,profitTaken)),profitTaken>0?'good':'',profitTaken<0?`${money(-profitTaken)} short of the prizes`:`${money(ifAllPay)} − ${money(prizes)}`)+
+    row('Profit with a full board',money(Math.max(0,profitFull)),profitFull>0?'good':'bad',`${money(full)} − ${money(prizes)}`)+
+    (profitFull<0?`<div class="msub bad">Even a full board doesn't cover the prizes — raise the price or lower a prize.</div>`:'');
+}
 function profitTag(collected, full){
-  const p1=Number(state.split)||0, p2=Number(state.lastGoal)||0, prizes=p1+p2;
+  const p1=Number(state.split)||0, p2=Number(state.lastGoal)||0, prizes=p1+p2+otSetAside();
   const sm=v=>(v<0?'−':'')+money(Math.abs(v));
   const pr=collected-prizes, fp=full-prizes;
   const l1=(state.splitLabel||'Prize 1').trim()||'Prize 1', l2=(state.lastLabel||'Prize 2').trim()||'Prize 2';
@@ -1818,6 +1887,7 @@ function profitTag(collected, full){
   return `<span class="profit ${pr>0?'pos':'zero'}" title="${tip.replace(/"/g,'&quot;')}">Profit: ${money(Math.max(0,pr))}</span>`;
 }
 function renderStats(){
+  try{ renderMoney(); }catch(e){ console.error(e); }
   const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
   const price=Number(state.price)||0;
   const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
@@ -2832,6 +2902,14 @@ $('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({
   let v=''; try{ v=localStorage.getItem(KEYPV)||''; }catch(e){} setPV(v==='max'?'':v);
 })();
 
+/* ===================== OT POT ===================== */
+$('#btnOtRoll').addEventListener('click',()=>{ const c=Number(state.otCarry)||0, a=Number(state.otAdd)||0, t=c+a;
+  askConfirm('Roll the OT pot to the next game?',`No overtime winner: the pot of ${money(t)} becomes “carried over” for the next game. “Added this game” stays at ${money(a)}, so next game’s pot starts at ${money(t+a)}. Do this once, after the game.`,()=>{
+    state.otCarry=t; persist(); bindFields(); render(); toast(`OT pot rolled over — ${money(t)} carried into the next game`,3500); }); });
+$('#btnOtWon').addEventListener('click',()=>{ const t=otPot();
+  askConfirm('OT pot won?',`Someone won the ${money(t)} OT pot. The carried-over amount goes back to $0, so the next game starts a fresh pot of ${money(Number(state.otAdd)||0)}.`,()=>{
+    state.otCarry=0; persist(); bindFields(); render(); toast(`OT pot of ${money(t)} won 🏆 — next pot starts fresh`,3500); }); });
+
 /* ===================== SETS ===================== */
 function refreshSetBar(){
   const sel=$('#setSel'); if(!sel) return;
@@ -2935,7 +3013,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.29.2';
+const APP_VERSION='2.31.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

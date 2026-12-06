@@ -65,6 +65,18 @@ If rosters can't be loaded (for example in the claude.ai preview), the app shows
 
 After the first visit, the app also works **offline**.
 
+## Money summary
+
+The **Prizes** tab ends with a **Money summary** for the table you're on, updated live: price, spots taken and open, money paid and still owed, what you'd have if everyone named pays, the full-board total, each prize and the prizes total, how many paid spots cover the prizes, and the profit now, if everyone named pays, and with a full board. Profit never shows below $0; when you're short it says by how much.
+
+## OT pot (progressive overtime prize)
+
+In the **Prizes** tab, tick **🏆 OT pot** to add a growing prize for an overtime game-winning goal. Set what was **carried over from past games** and what is **added this game**; the pot (carried over + added) shows on the poster next to the other prizes, for example `SPLIT: $1,200 | LAST GOAL: $2,800 | OT POT: $700`. The amount added this game comes out of this game's money, so the Money summary and Profit count it like a prize.
+
+After the game:
+- **No OT winner** → press **🔁 Roll pot to next game**. The whole pot becomes next game's carried-over amount (and a **＋ New set** copies it).
+- **Someone scored the OT winner** → press **🏆 OT goal — pot won**. The carried-over amount goes back to $0 and the next game starts a fresh pot.
+
 ## Prices per table
 
 Each table remembers its own price. The first time you switch between a 2-second table (15 rows) and a 1-second table (30 rows, 30 reverse), the price is converted so a full board is worth the same — $150 a spot for 2 seconds becomes $75 per second. Change it in **Prizes & price** any time; each table keeps what you set.
@@ -88,7 +100,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new files to the repository (they replace the old ones). Usually that's `index.html`, `sw.js` and `README.md`.
-2. Open `sw.js` and change `const VERSION = 'v2.29.2';` to a new number, for example `'v2.29.3'`.
+2. Open `sw.js` and change `const VERSION = 'v2.31.0';` to a new number, for example `'v2.31.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos
