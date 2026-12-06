@@ -314,6 +314,19 @@
     .pvctl .btn{padding:4px 8px;font-size:11.5px}
     body[data-pview=min] .pvctl{bottom:auto}
   }
+
+  /* ===== Editor list: number · Paid box · name (the box sits between the number and the name) ===== */
+  .sq{grid-template-columns:54px 24px minmax(0,1fr);grid-template-areas:"lbl chk name" ". . card";column-gap:6px;row-gap:3px}
+  .sq>.lbl{grid-area:lbl}
+  .sq>input[type=text]{grid-area:name}
+  .sq>label{grid-area:chk;font-size:0;gap:0;justify-content:center}
+  .sq>label input{margin:0;width:20px;height:20px}
+  .sq>.ptag{grid-area:card;margin:0;padding:0}
+  .paidkey{color:var(--muted);font-weight:600}
+  @media (min-width:821px){
+    .sq{grid-template-columns:42px 22px minmax(0,1fr) auto;grid-template-areas:"lbl chk name card";column-gap:5px}
+    .sq>label input{width:18px;height:18px}
+  }
 </style>
 </head>
 <body>
@@ -1722,7 +1735,7 @@ function renderStats(){
   const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
   const owe=taken-paid;
   $('#stats').innerHTML=`<div class="bar" title="Green = paid, yellow = not paid yet"><i class="p" style="width:${N?paid/N*100:0}%"></i><i class="u" style="width:${N?owe/N*100:0}%"></i></div>`+
-    `<div class="ptxt"><span>${taken} of ${N} taken</span><span class="dk-only" style="color:var(--muted);font-weight:600">☑ = paid</span><span class="ok">✓ ${money(paid*price)} paid</span>${owe?`<span class="owe">${owe} not paid · ${money(owe*price)}</span>`:''}<span style="color:var(--muted);font-weight:600" title="Money if every spot is sold">Full: ${money(N*price)}</span></div>`+
+    `<div class="ptxt"><span>${taken} of ${N} taken</span><span class="paidkey">☑ = paid</span><span class="ok">✓ ${money(paid*price)} paid</span>${owe?`<span class="owe">${owe} not paid · ${money(owe*price)}</span>`:''}<span style="color:var(--muted);font-weight:600" title="Money if every spot is sold">Full: ${money(N*price)}</span></div>`+
     (hidden?`<span class="pill" style="background:#fff3c4;border-color:#f0d58c" title="These names are kept and come back if you switch back to the bigger table">${hidden} name${hidden>1?'s':''} in spots ${N+1}–36 hidden</span>`:'');
 }
 $('#qaAdd').addEventListener('click',()=>{
@@ -2708,7 +2721,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.19.0';
+const APP_VERSION='2.20.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
