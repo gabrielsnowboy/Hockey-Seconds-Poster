@@ -374,10 +374,6 @@
           <button class="btn small primary" id="btnOpenSpots">📋 Copy open spots</button>
           <button class="btn small" id="btnCopyNames" title="Copy the names on this table, ready to paste">📋 Copy names</button>
         </div>
-        <div class="quick">
-          <input type="text" id="qaName" placeholder="Type a buyer’s name…" autocomplete="off" aria-label="Buyer name">
-          <button class="btn primary" id="qaAdd">＋ Add</button>
-        </div>
         <div class="plbox" id="playersBox" hidden>
           <div class="plbtns">
             <button class="btn" id="btnBoardExport" disabled>📋 Export full board</button>
@@ -392,6 +388,10 @@
         <details class="more">
           <summary>More options</summary>
           <div class="morebody">
+          <div class="quick">
+            <input type="text" id="qaName" placeholder="Type a buyer’s name…" autocomplete="off" aria-label="Buyer name">
+            <button class="btn primary" id="qaAdd">＋ Add</button>
+          </div>
             <div class="hint" id="fmtDesc"></div>
             <div><button class="btn small" id="btnCopyBoard" hidden></button></div>
             <div class="optrow"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Spots per name
@@ -2876,7 +2876,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.25.0';
+const APP_VERSION='2.25.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
