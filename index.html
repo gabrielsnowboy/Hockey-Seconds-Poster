@@ -155,8 +155,9 @@
   /* ===== Phone layout: poster pinned on top, one section at a time, tab bar at the bottom ===== */
   .mtabs{display:none}
   @media (max-width:820px){
-    html,body{height:100%;overflow:hidden}
-    body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+    /* pinned to the screen: the page itself can never scroll, so the tab bar can't be pushed out of view */
+    body{display:flex;flex-direction:column;position:fixed;inset:0;height:auto;width:auto}
     header.app{position:static;padding:8px 12px;flex:none}
     header.app .sub{display:none}
     header.app h1{font-size:14px}
@@ -2105,6 +2106,12 @@ $('#btnRandom').addEventListener('click',()=>{
 /* ===================== PHONE LAYOUT ===================== */
 (function(){
   const mq=window.matchMedia('(max-width:820px)');
+  // a reload must not bring back an old scroll position, and the keyboard must not leave the page shifted
+  try{ history.scrollRestoration='manual'; }catch(e){}
+  const unshift=()=>{ if(mq.matches && (scrollY||scrollX||document.documentElement.scrollTop)) window.scrollTo(0,0); };
+  ['load','pageshow','resize','orientationchange'].forEach(ev=>window.addEventListener(ev,unshift));
+  window.visualViewport && window.visualViewport.addEventListener('resize',()=>setTimeout(unshift,50));
+  document.addEventListener('focusout',()=>setTimeout(unshift,50));
   const panel=document.querySelector('.panel'), exportBox=document.querySelector('.export'), preview=document.querySelector('.preview');
   document.querySelectorAll('.sw[data-show]').forEach(b=>{ b.closest('details').dataset.tab=b.dataset.show; });
   let tab='table'; try{ tab=sessionStorage.getItem('hsp.mtab')||'table'; }catch(e){}
@@ -2125,7 +2132,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.6.1';
+const APP_VERSION='2.6.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
