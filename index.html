@@ -1475,7 +1475,7 @@ function syncSquareRow(i){ const row=$('#sq'+i); if(!row) return; const [inp,chk
 // the drawn player stays hidden until that spot is marked paid
 const spotPaid = i => !!(state.squares[i]?.paid && state.squares[i]?.name.trim());
 function updateRowCard(i){ const t=document.querySelector('#sq'+i+' .ptag'); if(!t) return;
-  t.hidden = !(fmt().rows===18 && state.players18?.list?.[i] && spotPaid(i)); }
+  t.hidden = !(fmt().rows===18 && state.players18?.list?.[i] && spotPaid(i) && drawMatches(state.players18)); }
 function syncAllSquares(){ for(let i=0;i<MAX_SPOTS;i++) syncSquareRow(i); }
 function focusSquare(i){
   const det=sqlist.closest('details'); det.open=true;
@@ -1521,7 +1521,7 @@ function teamCard(side){
    </div>`;
   const sel=el.querySelector('select'), inp=el.querySelector('input');
   sel.value=state[side];
-  sel.addEventListener('change',()=>{ setTimeout(refreshPlayersBox,0); state[side]=sel.value; state[side+'Label']=''; inp.value=''; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
+  sel.addEventListener('change',()=>{ setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); state[side]=sel.value; state[side+'Label']=''; inp.value=''; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
   inp.addEventListener('input',()=>{ state[side+'Label']=inp.value; persist(); scheduleRender(); });
   el.querySelector('[data-up]').addEventListener('click',()=>{ logoTarget=state[side]; $('#fileLogo').value=''; $('#fileLogo').click(); });
   el.querySelector('[data-rm]').addEventListener('click',()=>{ delete uploadedLogos[state[side]]; persistLogos(); refreshTeams(); scheduleRender(); });
@@ -1723,7 +1723,7 @@ $('#fileBulk')?.addEventListener('change',async e=>{
   for(const f of files){ const a=matchTeam(f.name); if(a && await setLogoFromFile(a,f,true)) ok++; else miss.push(f.name); }
   toast(`${ok} logo${ok==1?'':'s'} added${miss.length?` · couldn’t match: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:''}`,5000);
 });
-$('#btnSwap').addEventListener('click',()=>{ setTimeout(refreshPlayersBox,0); [state.away,state.home]=[state.home,state.away]; [state.awayLabel,state.homeLabel]=[state.homeLabel,state.awayLabel]; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
+$('#btnSwap').addEventListener('click',()=>{ setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); [state.away,state.home]=[state.home,state.away]; [state.awayLabel,state.homeLabel]=[state.homeLabel,state.awayLabel]; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
 
 /* ===================== EDITOR: GENERIC FIELDS ===================== */
 const themeSel=$('#themeSel'); themeSel.innerHTML=['Everyday','Seasons','Holidays'].map(g=>`<optgroup label="${g}">`+Object.entries(THEMES).filter(([k,t])=>(t.group||'Everyday')===g).map(([k,t])=>`<option value="${k}">${t.label}</option>`).join('')+'</optgroup>').join('');
@@ -1906,7 +1906,7 @@ document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click
   const names={table:'Table',game:'Game & teams',logos:'Team logos',prizes:'Prizes & price',headline:'Headline, subtitle & footer'};
   toast(`${names[key]} ${on?'shown on':'hidden from'} the poster`);
 }));
-function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); setTimeout(refreshPlayersBox,0); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
+function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
 initUI();
 loadStoredLogos();
 Promise.all([
@@ -1958,7 +1958,7 @@ async function refreshPlayersBox(){
     const n=R[i].length; return `${TEAM[t].name}: ${n} players ${inf.src==='live'?'(live from NHL.com)':inf.updated?`(NHL.com roster, ${fmtWhen(inf.updated)})`:''}`; });
   const P=state.players18; const drawnFor = P && P.teams ? P.teams.join(' & ') : '';
   let st=parts.join(' · ');
-  if(P && P.list?.some(Boolean)){ st+= (P.teams && (P.teams[0]!==state.away || P.teams[1]!==state.home)) ? ` — ⚠ current players were drawn for ${drawnFor.replace(/[A-Z]{3}/g,a=>TEAM[a]?.name||a)}; draw again for these teams.` : ' — players drawn ✓'; }
+  if(P && P.list?.some(Boolean)){ st+= !drawMatches(P) ? ` — ⚠ current players were drawn for ${drawnFor.replace(/[A-Z]{3}/g,a=>TEAM[a]?.name||a)}; draw again for these teams.` : ' — players drawn ✓'; }
   $('#plStatus').textContent=st+' Cards stay hidden until a spot is marked paid.';
   
   $('#btnDrawPlayers').disabled=missing.length===2;
@@ -1978,7 +1978,14 @@ $('#plFile').addEventListener('change',e=>{
   rd.readAsText(f);
 });
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-async function drawPlayers(){
+// a draw belongs to one matchup (order doesn't matter, so swapping sides keeps it)
+const drawMatches = P => !!(P && P.teams && [...P.teams].sort().join()===[state.away,state.home].sort().join());
+let autoRedrawBusy=false;
+async function autoRedraw(){
+  const P=state.players18; if(autoRedrawBusy || !P || !P.list?.some(Boolean) || drawMatches(P)) return;
+  autoRedrawBusy=true; try{ await drawPlayers(true); } finally{ autoRedrawBusy=false; }
+}
+async function drawPlayers(auto){
   const teams=[state.away,state.home]; const R=await Promise.all(teams.map(getRoster));
   const goalies=$('#plGoalies').checked;
   const pools=R.map((r,i)=>shuffle((r||[]).filter(p=>goalies||!p.goalie).map(p=>({...p,team:teams[i]}))));
@@ -1990,10 +1997,10 @@ async function drawPlayers(){
   shuffle(picks);
   state.players18={teams, drawn:new Date().toISOString(), list:Array.from({length:36},(_,i)=>picks[i]||null)};
   persist(); buildSquares(); refreshPlayersBox(); render();
-  toast(`Players drawn for numbers 1–${Math.min(36,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
+  toast(auto===true ? `New game: players redrawn for ${teamFull(state.away)} vs ${teamFull(state.home)} 🎲` : `Players drawn for numbers 1–${Math.min(36,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
 }
 $('#btnDrawPlayers').addEventListener('click',()=>{
-  const P=state.players18; if(P && P.list?.some(Boolean)) askConfirm('Draw new players?','Every number 1–36 gets a new random player. Names of the people who bought spots stay the same.',drawPlayers); else drawPlayers(); });
+  const P=state.players18; if(P && P.list?.some(Boolean)) askConfirm('Draw new players?','Every number 1–36 gets a new random player. Names of the people who bought spots stay the same.',()=>drawPlayers(false)); else drawPlayers(false); });
 
 /* ---- jersey card ---- */
 function jerseyPath(c,x,y,w,h){ const P=(a,b)=>[x+a*w,y+b*h]; c.beginPath();
@@ -2051,7 +2058,7 @@ function drawTicket(cv,i){
   x.globalAlpha=.92; fs=28; x.font=`600 ${fs}px ${OS}`; while(x.measureText(game).width>W*0.9 && fs>12){ fs--; x.font=`600 ${fs}px ${OS}`; }
   x.fillText(game,W/2,CH+108); if(when){ x.font=`600 24px ${OS}`; x.fillText(when,W/2,CH+146); } x.globalAlpha=1;
 }
-function openCard(i){ const P=state.players18; if(!P || fmt().rows!==18) return; i=(i+36)%36; if(!spotPaid(i) || !P.list[i]) return; cardIdx=i; drawTicket($('#bigCard'),cardIdx);
+function openCard(i){ const P=state.players18; if(!P || fmt().rows!==18) return; i=(i+36)%36; if(!spotPaid(i) || !P.list[i] || !drawMatches(P)) return; cardIdx=i; drawTicket($('#bigCard'),cardIdx);
   const q=state.squares[cardIdx]||{}, who=(q.name||'').trim();
   $('#cardFor').textContent = who ? `Send this to ${who} — Share opens Messenger, texts and other apps on your phone.` : '';
   $('#cardModal').classList.add('open'); }
@@ -2118,7 +2125,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.6.0';
+const APP_VERSION='2.6.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
