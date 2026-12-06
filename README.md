@@ -63,7 +63,7 @@ and change it to your full address, for example:
 
 ## Player draw (18-row table)
 
-Players are drawn automatically as soon as you pick the teams and game date: each number on the **Players** tables (18 rows, or 19 rows with goalie) gets a random player, 18 from each selected team (skaters only on 18 rows; the **19 rows with goalie** table draws 19 per team with each team's goalies always included). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in four layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing the teams or the game date redraws the players automatically (buyers and Paid ticks stay); swapping sides keeps the draw. To get a new random lineup for the same game, press **🔄 Refresh players** under **Game & teams**.
+Players are drawn automatically as soon as you pick the teams and game date: each number on the **Players** tables (18 rows, or 19 rows with goalie) gets a random player, 18 from each selected team (skaters only on 18 rows; the **19 rows with goalie** table draws 19 per team with each team's goalies always included). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in five layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) and Arena (centre ice under the arena lights, golden lightning VS and team name plates) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing the teams or the game date redraws the players automatically (buyers and Paid ticks stay); swapping sides keeps the draw. To get a new random lineup for the same game, press **🔄 Refresh players** under **Game & teams**.
 
 ### Rosters update themselves every night
 
@@ -105,8 +105,12 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.21.0';` to a new number, for example `'v2.21.1'`.
+2. Open `sw.js` and change `const VERSION = 'v2.24.0';` to a new number, for example `'v2.24.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
+
+## Sharp logos
+
+The built-in logos are small pictures, so on big posters (and High-res 2× exports) they can look soft. The nightly GitHub Action also downloads NHL.com's official vector logos into a `logos/` folder; once that folder exists the app uses them automatically and logos stay crisp at any size. To get them right away, open the **Actions** tab on GitHub, choose **Update NHL rosters and logos**, and press **Run workflow**. Logos you upload yourself always come first; if no vector logo is available the built-in one is used.
 
 ## Files
 
@@ -118,6 +122,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 | `icons/` | App icons |
 | `og-image.jpg` | Picture shown when the link is shared |
 | `scripts/fetch-rosters.mjs` | Downloads the NHL rosters |
-| `.github/workflows/rosters.yml` | Runs that script every night and saves `rosters.json` |
+| `scripts/fetch-logos.mjs` | Downloads NHL.com's sharp vector (SVG) team logos into `logos/` |
+| `.github/workflows/rosters.yml` | Runs both scripts every night and saves `rosters.json` and `logos/` |
 | `rosters.json` | Current NHL rosters — the workflow refreshes it every night |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |

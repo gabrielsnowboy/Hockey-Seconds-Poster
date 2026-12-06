@@ -578,7 +578,7 @@
     <h3>Gameday poster <span class="hint">(square 1080 × 1080)</span></h3>
     <canvas id="matchupCanvas" width="1080" height="1080" style="width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.18)"></canvas>
     <div class="mxopts">
-      <div><span class="lbl-inline">Layout</span><div class="seg" id="mxStyle"><button data-v="splash">Torn + splash</button><button data-v="diagonal">Diagonal</button><button data-v="corner">Corner split</button><button data-v="laurel">Laurel</button></div></div>
+      <div><span class="lbl-inline">Layout</span><div class="seg" id="mxStyle"><button data-v="splash">Torn + splash</button><button data-v="diagonal">Diagonal</button><button data-v="corner">Corner split</button><button data-v="laurel">Laurel</button><button data-v="arena">Arena</button></div></div>
       <div><span class="lbl-inline" id="mxT1">Team 1</span><div class="seg" data-side="side1"><button data-v="home">Home colours</button><button data-v="away">Away (white)</button></div></div>
       <div><span class="lbl-inline" id="mxT2">Team 2</span><div class="seg" data-side="side2"><button data-v="home">Home colours</button><button data-v="away">Away (white)</button></div></div>
       <label class="check" style="font-size:13px"><input type="checkbox" id="mxInfo" checked> Show game date &amp; time</label>
@@ -932,7 +932,26 @@ const PF="'Playfair Display', Georgia, serif", LO="'Lora', Georgia, serif", OS="
 
 /* ===================== LOGOS ===================== */
 const logoCache = {}; // abbr -> {img, src:'upload'|'nhl', ok, pending}
+/* Sharp vector logos: the GitHub Action saves NHL.com's SVG logos in logos/ (same site); otherwise try NHL.com
+   directly. The SVG is fetched as text and shown from a local blob, so posters can still be exported.
+   If neither works, the built-in logos are used. */
+const HD={};
+async function loadHD(abbr){
+  if(HD[abbr]) return; HD[abbr]={ok:false};
+  for(const url of [`logos/${abbr}.svg`, `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg`]){
+    try{ const r=await fetch(url,{cache:'force-cache'}); if(!r.ok) continue; let t=await r.text(); if(!/<svg[\s>]/i.test(t)) continue;
+      const vb=t.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+      if(vb){ const w=1200, h=Math.round(1200*Number(vb[2])/Number(vb[1]));       // give it a large intrinsic size
+        t=t.replace(/<svg([^>]*)>/i,(m,a)=>'<svg'+a.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi,'')+` width="${w}" height="${h}">`); }
+      const u=URL.createObjectURL(new Blob([t],{type:'image/svg+xml'})), img=new Image();
+      await new Promise((ok,no)=>{ img.onload=ok; img.onerror=no; img.src=u; });
+      if(!(img.naturalWidth>0)) continue;
+      HD[abbr]={ok:true,img,src:'builtin',hd:true}; scheduleRender(); return;
+    }catch(e){}
+  }
+}
 function logoFor(abbr){
+  if(!uploadedLogos[abbr]){ if(HD[abbr]?.ok) return HD[abbr]; if(!HD[abbr] && TEAM[abbr]) loadHD(abbr); }
   if(uploadedLogos[abbr]){
     const c=logoCache['u:'+abbr];
     if(c && c.url===uploadedLogos[abbr]) return c.ok? c : null;
@@ -983,7 +1002,7 @@ function drawLogo(ctx,abbr,cx,cy,w,h){
   if(L){
     const img=L.img; let iw=img.naturalWidth||img.width||1, ih=img.naturalHeight||img.height||1;
     const sc=Math.min(w/iw,h/ih); const dw=iw*sc, dh=ih*sc;
-    try{ ctx.drawImage(img,cx-dw/2,cy-dh/2,dw,dh); return; }catch(e){}
+    try{ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(img,cx-dw/2,cy-dh/2,dw,dh); return; }catch(e){}
   }
   drawBadge(ctx,t,cx,cy,w,h);
 }
@@ -2468,12 +2487,36 @@ function drawMatchup(cv){
   if(st==='diagonal') return drawMxDiagonal(cv);
   if(st==='corner') return drawMxCorner(cv);
   if(st==='laurel') return drawMxLaurel(cv);
+  if(st==='arena') return drawMxArena(cv);
   return drawMxSplash(cv);
+}
+
+/* Gameday posters: logo as a "sticker" — the soft, ragged edge of a cut-out logo is trimmed,
+   then a solid white outline is drawn around its shape (with an optional drop shadow). */
+function drawLogoSticker(x,team,cx,cy,w,h,o={}){
+  const Q=2, b=Math.max(3,Math.round((o.border??0.03)*Math.max(w,h))), pad=b*2+4;
+  const cw=Math.ceil(w+pad*2), ch=Math.ceil(h+pad*2);
+  const L=document.createElement('canvas'); L.width=cw*Q; L.height=ch*Q; const lc=L.getContext('2d');
+  drawLogo(lc,team,cw*Q/2,ch*Q/2,w*Q,h*Q);
+  try{ const id=lc.getImageData(0,0,L.width,L.height), d=id.data;   // fade out the faint dirty fringe, keep edges smooth
+    for(let i=3;i<d.length;i+=4){ const a=d[i]; d[i]= a<70 ? 0 : a>200 ? 255 : Math.round((a-70)/130*255); } lc.putImageData(id,0,0); }catch(e){}
+  const S=document.createElement('canvas'); S.width=L.width; S.height=L.height; const sc=S.getContext('2d');
+  const steps=36; for(const rr of [b,b*0.75,b*0.5,b*0.25]) for(let k=0;k<steps;k++){ const a=k/steps*Math.PI*2; sc.drawImage(L,Math.cos(a)*rr*Q,Math.sin(a)*rr*Q); }
+  sc.globalCompositeOperation='source-in'; sc.fillStyle=o.color||'#ffffff'; sc.fillRect(0,0,S.width,S.height);
+  { const T=document.createElement('canvas'); T.width=S.width; T.height=S.height; const tc=T.getContext('2d');
+    tc.filter=`blur(${Math.max(1.5,b*Q*0.3)}px)`; tc.drawImage(S,0,0); tc.filter='none';
+    try{ const id=tc.getImageData(0,0,T.width,T.height), d=id.data;            // rounded, softly anti-aliased outline
+      for(let i=3;i<d.length;i+=4){ const v=d[i]/255, t=Math.min(1,Math.max(0,(v-0.25)/0.5)); d[i]=Math.round(t*t*(3-2*t)*255); } tc.putImageData(id,0,0);
+      sc.globalCompositeOperation='copy'; sc.drawImage(T,0,0); sc.globalCompositeOperation='source-over'; }catch(e){} }
+  x.save(); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+  if(o.shadow){ x.shadowColor=o.shadow; x.shadowBlur=o.blur??w*0.04; x.shadowOffsetY=o.dy??w*0.015; }
+  x.drawImage(S,cx-cw/2,cy-ch/2,cw,ch); x.shadowColor='transparent';
+  x.drawImage(L,cx-cw/2,cy-ch/2,cw,ch); x.restore();
 }
 const mxBg=(team,mode)=> mode==='home' ? homeCols(team) : ['#ffffff',homeCols(team)[0]];
 function mxLogo(x,team,cx,cy,s,bg){
   if(lum(bg)<0.6 && lum(homeCols(team)[0])<0.35){ const g=x.createRadialGradient(cx,cy,0,cx,cy,s*0.62); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(cx-s,cy-s,s*2,s*2); }
-  x.save(); x.shadowColor='rgba(0,0,0,.25)'; x.shadowBlur=s*0.04; x.shadowOffsetY=s*0.015; drawLogo(x,team,cx,cy,s,s*0.85); x.restore();
+  drawLogoSticker(x,team,cx,cy,s,s*0.85,{shadow:'rgba(0,0,0,.25)',blur:s*0.04,dy:s*0.015});
 }
 function mxDate(x,W,H,dark){
   if(!mx.info) return; const t=fmtDateShort(state.date,state.time); if(!t) return;
@@ -2543,6 +2586,90 @@ function drawMxLaurel(cv){
   x.fillStyle='#222'; x.textAlign='center'; x.textBaseline='middle'; x.font=`800 ${r*0.62}px ${OS}`; x.fillText('vs',v[0],v[1]-r*0.03);
   mxDate(x,W,H,true);
 }
+
+/* Layout 5 — arena: crowd and lights behind, glowing ice rink below, golden lightning VS, team name plates */
+function drawMxArena(cv){
+  const W=1080, H=1080; cv.width=W; cv.height=H; const x=cv.getContext('2d'), A=state.away, B=state.home, r=rng(1234);
+  const cA=mx.side1==='home'?homeCols(A)[0]:'#e8ecf3', cB=mx.side2==='home'?homeCols(B)[0]:'#e8ecf3';
+  const hex2rgb=h=>{ const n=parseInt(String(h).replace('#',''),16); return [(n>>16)&255,(n>>8)&255,n&255]; };
+  const rgba=(h,a)=>{ const [R,G,Bb]=hex2rgb(h); return `rgba(${R},${G},${Bb},${a})`; };
+  const glowCol=c=> lum(c)<0.12 ? '#8a8a96' : c;
+  let g;
+  // 1. dark arena roof
+  const iceTop=H*0.2;
+  g=x.createLinearGradient(0,0,0,iceTop); g.addColorStop(0,'#05060b'); g.addColorStop(1,'#141826'); x.fillStyle=g; x.fillRect(0,0,W,iceTop+2);
+  // 2. ice: centre ice seen from the stands, in perspective
+  g=x.createLinearGradient(0,iceTop,0,H); g.addColorStop(0,'#bcd7f0'); g.addColorStop(.35,'#e4f1fd'); g.addColorStop(1,'#f9fcff'); x.fillStyle=g; x.fillRect(0,iceTop,W,H-iceTop);
+  // faint skate marks
+  x.save(); x.strokeStyle='rgba(150,180,210,.18)'; x.lineWidth=1.5;
+  for(let i=0;i<60;i++){ const sx=r()*W, sy=iceTop+r()*(H-iceTop), L=60+r()*160, a=(r()-.5)*0.6; x.beginPath(); x.moveTo(sx,sy); x.quadraticCurveTo(sx+L*0.5,sy+Math.sin(a)*30,sx+L,sy+Math.sin(a)*60); x.stroke(); }
+  x.restore();
+  // team-colour wash on each half of the ice
+  for(const [cx,c] of [[0,glowCol(cA)],[W,glowCol(cB)]]){ g=x.createRadialGradient(cx,H*0.6,0,cx,H*0.6,W*0.7); g.addColorStop(0,rgba(c,.22)); g.addColorStop(1,rgba(c,0)); x.fillStyle=g; x.fillRect(0,iceTop,W,H-iceTop); }
+  // rink markings: centre red line and blue lines, converging towards the far boards
+  const vpY=iceTop-H*0.55, persp=(X,Y)=>{ const t=(Y-vpY)/(H-vpY); return W/2+(X-W/2)*t; };
+  const lineAt=(X,col,wd)=>{ x.fillStyle=col; x.beginPath(); x.moveTo(persp(X-wd/2,iceTop),iceTop); x.lineTo(persp(X+wd/2,iceTop),iceTop); x.lineTo(persp(X+wd/2,H),H); x.lineTo(persp(X-wd/2,H),H); x.closePath(); x.fill(); };
+  lineAt(W/2,'rgba(200,16,46,.85)',30);
+  // dashes in the red line
+  x.fillStyle='rgba(255,255,255,.75)'; for(let y=iceTop+20;y<H;y+=70){ const t=(y-vpY)/(H-vpY); x.fillRect(W/2-3*t,y,6*t,22*t); }
+  lineAt(W*0.02,'rgba(0,56,168,.75)',30); lineAt(W*0.98,'rgba(0,56,168,.75)',30);
+  // centre circle and dot
+  const ccY=H*0.64, ccRx=W*0.36, ccRy=H*0.16;
+  x.strokeStyle='rgba(0,56,168,.8)'; x.lineWidth=7; x.beginPath(); x.ellipse(W/2,ccY,ccRx,ccRy,0,0,Math.PI*2); x.stroke();
+  x.fillStyle='rgba(0,56,168,.85)'; x.beginPath(); x.ellipse(W/2,ccY,16,9,0,0,Math.PI*2); x.fill();
+  // neutral-zone faceoff dots
+  x.fillStyle='rgba(200,16,46,.85)'; for(const fx of [0.2,0.8]) for(const fy of [0.4,0.9]){ x.beginPath(); x.ellipse(persp(W*fx,H*fy),H*fy,14*(0.6+fy*0.5),8*(0.6+fy*0.5),0,0,Math.PI*2); x.fill(); }
+  // 3. far boards and glass along the top of the ice
+  x.fillStyle='#f3f5f9'; x.fillRect(0,iceTop-H*0.035,W,H*0.035);
+  x.fillStyle='#ffcc33'; x.fillRect(0,iceTop-H*0.006,W,H*0.006);
+  for(let i=0;i<8;i++){ x.fillStyle=i%2?rgba(glowCol(cB),.9):rgba(glowCol(cA),.9); x.fillRect(W*i/8+6,iceTop-H*0.031,W/8-12,H*0.019); }
+  g=x.createLinearGradient(0,iceTop-H*0.08,0,iceTop-H*0.035); g.addColorStop(0,'rgba(190,215,255,.04)'); g.addColorStop(1,'rgba(190,215,255,.2)'); x.fillStyle=g; x.fillRect(0,iceTop-H*0.08,W,H*0.045);
+  x.fillStyle='rgba(255,255,255,.4)'; for(let i=0;i<=12;i++) x.fillRect(W*i/12-1,iceTop-H*0.08,2,H*0.045);
+  // 4. arena lights in the roof, beams and pools of light on the ice
+  for(let i=0;i<12;i++){ const lx=W*(i+0.5)/12, ly=H*0.04+(i%2)*H*0.018; g=x.createRadialGradient(lx,ly,0,lx,ly,80); g.addColorStop(0,'rgba(255,252,240,1)'); g.addColorStop(.1,'rgba(255,244,210,.95)'); g.addColorStop(1,'rgba(255,230,170,0)'); x.fillStyle=g; x.fillRect(lx-80,ly-80,160,160); }
+  x.save(); x.globalCompositeOperation='lighter';
+  for(const [lx,tx] of [[0.12,0.22],[0.35,0.4],[0.65,0.6],[0.88,0.78]]){ g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'rgba(255,245,220,.18)'); g.addColorStop(1,'rgba(255,245,220,0)'); x.fillStyle=g;
+    x.beginPath(); x.moveTo(W*lx-12,H*0.04); x.lineTo(W*lx+12,H*0.04); x.lineTo(W*tx+170,H*0.95); x.lineTo(W*tx-170,H*0.95); x.closePath(); x.fill(); }
+  x.restore();
+  for(const [px,py,pr] of [[0.25,0.5,0.3],[0.75,0.5,0.3],[0.5,0.66,0.38]]){ g=x.createRadialGradient(W*px,H*py,0,W*px,H*py,W*pr); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,iceTop,W,H-iceTop); }
+  // reflections of the roof lights on the ice
+  for(let i=0;i<12;i++){ const rx=W*(i+0.5)/12; g=x.createLinearGradient(0,iceTop,0,iceTop+H*0.35); g.addColorStop(0,'rgba(255,255,255,.7)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(persp(rx,iceTop)-4,iceTop,8,H*0.35); }
+  // 6. a few sparkles in the light
+  for(let i=0;i<22;i++){ const sx=r()*W, sy=H*0.02+r()*H*0.3, sr=2+r()*5; x.fillStyle=`rgba(255,${215+r()*40|0},${150+r()*80|0},${.6+r()*.4})`;
+    x.beginPath(); x.moveTo(sx,sy-sr*2); x.lineTo(sx+sr*0.4,sy); x.lineTo(sx,sy+sr*2); x.lineTo(sx-sr*0.4,sy); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(sx-sr*2,sy); x.lineTo(sx,sy+sr*0.4); x.lineTo(sx+sr*2,sy); x.lineTo(sx,sy-sr*0.4); x.closePath(); x.fill(); }
+  // 7. logos with a bright halo
+  const ly=H*0.37, ls=W*0.43;
+  for(const [team,cx] of [[A,W*0.255],[B,W*0.745]]){ g=x.createRadialGradient(cx,ly,0,cx,ly,ls*0.62); g.addColorStop(0,'rgba(255,255,255,.5)'); g.addColorStop(.6,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(cx-ls,ly-ls,ls*2,ls*2);
+    drawLogoSticker(x,team,cx,ly,ls,ls*0.85,{shadow:'rgba(0,0,0,.6)',blur:24,dy:8}); }
+  // 8. lightning bolt + VS
+  const vx=W/2, vy=H*0.4;
+  const bolt=[[120,-330],[-95,25],[5,25],[-120,330],[110,-45],[10,-45]].map(([a,b])=>[vx+a*W/1080,vy+b*H/1080]);
+  // thin side sparks
+  x.save(); x.strokeStyle='rgba(255,215,90,.85)'; x.lineWidth=4; x.shadowColor='rgba(255,190,40,.9)'; x.shadowBlur=18;
+  for(const pts of [[[30,-120],[110,-170],[90,-130],[170,-200]],[[-20,140],[-110,190],[-90,150],[-180,230]],[[60,-260],[150,-280]],[[-70,250],[-150,270]]]){ x.beginPath(); pts.forEach(([a,b],i)=>i?x.lineTo(vx+a,vy+b):x.moveTo(vx+a,vy+b)); x.stroke(); }
+  x.restore();
+  x.save(); x.shadowColor='rgba(255,190,40,.95)'; x.shadowBlur=50;
+  g=x.createLinearGradient(vx,vy-H*0.22,vx,vy+H*0.22); g.addColorStop(0,'#fff6c8'); g.addColorStop(.5,'#ffc522'); g.addColorStop(1,'#ff8a00'); x.fillStyle=g;
+  x.beginPath(); bolt.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.fill(); x.restore();
+  x.save(); x.translate(vx,vy); x.transform(1,0,-0.2,1,0,0); x.textAlign='center'; x.textBaseline='middle'; x.font=`900 ${W*0.16}px Impact, 'Arial Black', ${OS}`;
+  x.lineJoin='round'; x.lineWidth=W*0.022; x.strokeStyle='#3a1a00'; x.strokeText('VS',0,0);
+  g=x.createLinearGradient(0,-W*0.08,0,W*0.08); g.addColorStop(0,'#fffbe0'); g.addColorStop(.45,'#ffd34a'); g.addColorStop(1,'#e88a00'); x.fillStyle=g; x.shadowColor='rgba(255,200,60,.9)'; x.shadowBlur=30; x.fillText('VS',0,0); x.restore();
+  // 9. name plates
+  const py=H*0.785, ph=H*0.115, pw=W*0.45;
+  for(const [team,cx,c] of [[A,W*0.255,glowCol(cA)],[B,W*0.745,glowCol(cB)]]){
+    const nm=TEAM[team].name.toUpperCase(), X0=cx-pw/2, Y0=py-ph/2, hc=homeCols(team), edge= lum(hc[0])<0.12 ? (lum(hc[1])>0.12 ? hc[1] : '#c9a227') : hc[0];
+    x.save(); x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=20; x.shadowOffsetY=8;
+    x.fillStyle=edge; x.beginPath(); x.roundRect(X0-10,Y0-10,pw+20,ph+20,ph*0.28); x.fill(); x.restore();
+    x.fillStyle='#ffffff'; x.beginPath(); x.roundRect(X0-3,Y0-3,pw+6,ph+6,ph*0.24); x.fill();
+    g=x.createLinearGradient(0,Y0,0,Y0+ph); g.addColorStop(0,'#2a2a30'); g.addColorStop(1,'#050507'); x.fillStyle=g; x.beginPath(); x.roundRect(X0,Y0,pw,ph,ph*0.2); x.fill();
+    x.save(); x.translate(cx,py+2); x.transform(1,0,-0.18,1,0,0); x.textAlign='center'; x.textBaseline='middle';
+    let fs=ph*0.62; x.font=`900 ${fs}px Impact, 'Arial Black', ${OS}`; while(x.measureText(nm).width>pw*0.86 && fs>18){ fs--; x.font=`900 ${fs}px Impact, 'Arial Black', ${OS}`; }
+    x.lineJoin='round'; x.lineWidth=fs*0.14; x.strokeStyle='#000'; x.strokeText(nm,0,0); x.fillStyle='#ffffff'; x.fillText(nm,0,0); x.restore(); }
+  // 10. vignette, then date
+  g=x.createRadialGradient(W/2,H*0.45,W*0.35,W/2,H*0.45,W*0.85); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.25)'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  mxDate(x,W,H,true);
+}
 function drawMxSplash(cv){
   const [W,H]=MX_SIZES[mx.size]||MX_SIZES.square; cv.width=W; cv.height=H; const x=cv.getContext('2d');
   const A=state.away, B=state.home, land=W>H*1.3, pts=tornEdge(W,H,7);
@@ -2559,7 +2686,7 @@ function drawMxSplash(cv){
   const L= land ? {s:H*0.62, p1:[W*0.2,H*0.42], p2:[W*0.8,H*0.58]} : {s:W*0.4, p1:[W*0.25,H*(H>W*1.4?0.24:0.25)], p2:[W*0.75,H*(H>W*1.4?0.76:0.75)]};
   for(const [team,pos,bg] of [[A,L.p1,bg1],[B,L.p2,bg2]]){
     if(lum(bg)<0.6 && lum(homeCols(team)[0])<0.35){ const g=x.createRadialGradient(...pos,0,...pos,L.s*0.62); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(pos[0]-L.s,pos[1]-L.s,L.s*2,L.s*2); }
-    x.save(); x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=L.s*0.05; x.shadowOffsetY=L.s*0.02; drawLogo(x,team,pos[0],pos[1],L.s,L.s*0.85); x.restore();
+    drawLogoSticker(x,team,pos[0],pos[1],L.s,L.s*0.85,{shadow:'rgba(0,0,0,.35)',blur:L.s*0.05,dy:L.s*0.02});
   }
   // VS splash
   const R= land? H*0.2 : W*0.15; inkSplat(x,W/2,H/2,R,11);
@@ -2733,7 +2860,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.21.0';
+const APP_VERSION='2.24.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
