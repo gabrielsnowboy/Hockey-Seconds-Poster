@@ -90,6 +90,8 @@ After the first visit, the app also works **offline**.
 
 Everything fits on one screen: the editor is on the left with tabs for **Squares**, **Game**, **Prizes** and **Style**, and the poster with the export buttons is on the right. Names are listed in two columns, like the poster, and the ☑ box beside each name is Paid. Only the editor scrolls when a table is too long for the screen; the poster always stays in view.
 
+The buttons in the corner of the poster preview change its size: **⤢ Expand** gives the poster the whole screen (press **Back to editor** or Esc to return), and **– Collapse** shrinks it to a slim bar so the editor gets the room (**＋ Show poster** brings it back). This works on phones too.
+
 ## On a phone
 
 Phone layout: the poster stays at the top of the screen and a tab bar at the bottom switches between **Squares**, **Game**, **Prizes**, **Style** and **Export**, so you see every change without scrolling the page. A crossed-out tab means that part is hidden on the poster.
@@ -103,7 +105,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.18.1';` to a new number, for example `'v2.18.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.19.0';` to a new number, for example `'v2.19.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
