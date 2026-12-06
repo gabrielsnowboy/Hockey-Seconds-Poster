@@ -224,6 +224,7 @@
         <div class="hint">Quick add drops the name into the next open spot(s), or random open spots with 🎲 ticked. You can also click a name on the poster preview to tick or untick it.</div>
         <div class="sqlist" id="sqlist"></div>
         <div class="line" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" id="btnCopyBoard" hidden></button>
           <button class="btn small" id="btnAllPaid">Tick all named spots</button>
           <button class="btn small" id="btnClear">New blank sheet…</button>
         </div>
@@ -1080,7 +1081,77 @@ function titleIcons(ctx,th,xL,xR,y,k){
 
 /* ===================== POSTER LAYOUT ===================== */
 let hits=[];
+// Compact header for tall tables (18 / 30 rows): matchup on one line, prizes + price on one line,
+// tighter type, so the table gets more of the page.
+const isCompact = () => state.layout!=='plain' && (state.show||{}).table!==false && fmt().rows>=18;
+function buildCompactBlocks(ctx,W,k,th){
+  const HF=th.font||PF, SF=th.font||LO, SUBSTYLE=th.plainText?'':'italic', SUBW=th.plainText?400:600;
+  const B=[], cx=W/2, s=state, SH=s.show||{};
+  if(SH.headline!==false && s.title.trim()) B.push({h:66*k, draw(y){
+    const text=s.title.trim(); const sp=text.indexOf(' ');
+    const a = sp>0? text.slice(0,sp) : text, b = sp>0? text.slice(sp) : '';
+    const TF=th.titleFont||HF, TW=th.titleFont?(th.titleWeight||400):(th.plainText?700:900);
+    const size=fitFont(ctx,text,TF,TW,(th.titleFont?66:58)*k,W*0.76,18);
+    ctx.font=`${TW} ${size}px ${TF}`; const wa=ctx.measureText(a).width, wb=ctx.measureText(b).width, tw=wa+wb;
+    const x0=cx-tw/2, my=y+this.h/2; ctx.textBaseline='middle'; ctx.textAlign='left';
+    const g=ctx.createLinearGradient(0,my-size/2,0,my+size/2); g.addColorStop(0,th.gold[0]); g.addColorStop(1,th.gold[1]);
+    ctx.fillStyle=g; ctx.fillText(a,x0,my+2*k); ctx.fillStyle=th.title2; ctx.fillText(b,x0+wa,my+2*k);
+    if(!th.noIcons) titleIcons(ctx,th,x0-36*k,x0+tw+36*k,my,k*0.85);
+  }});
+  if(SH.headline!==false && s.subtitle.trim()){
+    const ks=Math.min(k,1.25); ctx.font=`${SUBSTYLE} ${SUBW} ${27*ks}px ${SF}`;
+    const lines=s.subtitle.trim().split(/\n+/).flatMap(par=>wrap(ctx,par.trim(),W*0.84)).slice(0,3);
+    B.push({h:lines.length*33*ks+4*ks, draw(y){
+      ctx.font=`${SUBSTYLE} ${SUBW} ${27*ks}px ${SF}`; ctx.fillStyle=th.text; ctx.textAlign='center'; ctx.textBaseline='middle';
+      lines.forEach((l,i)=>ctx.fillText(l,cx,y+2*ks+33*ks*(i+0.5)));
+    }});
+  }
+  const dateStr=fmtDateShort(s.date,s.time);
+  if(SH.game!==false){
+    if(dateStr) B.push({h:34*k, draw(y){ ctx.fillStyle=th.text; ctx.globalAlpha=.85; ctx.textAlign='center'; ctx.textBaseline='middle';
+      fitFont(ctx,dateStr,HF,700,25*k,W*0.86,11); ctx.fillText(dateStr,cx,y+this.h/2); ctx.globalAlpha=1; }});
+    B.push({h:(s.showLogos?96:54)*k+12*k, draw(y){
+      const my=y+(s.showLogos?48:27)*k, an=(s.awayLabel||teamFull(s.away)), hn=(s.homeLabel||teamFull(s.home));
+      const lx=W*0.105, rx=W*0.895;
+      if(s.showLogos){
+        if(th.plate){ for(const px of [lx,rx]){ const r=44*k;
+          const g=ctx.createRadialGradient(px,my-r*0.3,r*0.1,px,my,r); g.addColorStop(0,'#fffdf6'); g.addColorStop(1,'#efe4cb');
+          ctx.fillStyle=g; ctx.beginPath(); ctx.arc(px,my,r,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle=th.gold[1]; ctx.lineWidth=3.5*k; ctx.stroke(); }
+          drawLogo(ctx,s.away,lx,my,66*k,56*k); drawLogo(ctx,s.home,rx,my,66*k,56*k);
+        } else { drawLogo(ctx,s.away,lx,my,108*k,86*k); drawLogo(ctx,s.home,rx,my,108*k,86*k); }
+      }
+      // each name gets the space between its logo and the VS in the middle
+      const vk=Math.min(k,1.5); ctx.font=`900 ${30*vk}px ${HF}`; const vsHalf=ctx.measureText('VS').width/2+22*k;
+      const edge= s.showLogos? W*0.185 : W*0.06;
+      const L0=edge, L1=cx-vsHalf, R0=cx+vsHalf, R1=W-edge, nw=L1-L0;
+      ctx.fillStyle=th.title2; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const sz=Math.min(fitFont(ctx,an,HF,700,38*vk,nw,12), fitFont(ctx,hn,HF,700,38*vk,nw,12));
+      ctx.font=`700 ${sz}px ${HF}`; ctx.fillText(an,(L0+L1)/2,my); ctx.fillText(hn,(R0+R1)/2,my);
+      ctx.font=`900 ${30*vk}px ${HF}`; ctx.fillStyle=th.gold? th.gold[1] : th.title2; ctx.fillText('VS',cx,my);
+      const dy=y+this.h-5*k; const dg=ctx.createLinearGradient(W*0.15,0,W*0.85,0);
+      dg.addColorStop(0,'rgba(196,154,74,0)'); dg.addColorStop(.5,th.table); dg.addColorStop(1,'rgba(196,154,74,0)');
+      ctx.strokeStyle=dg; ctx.lineWidth=1.5*k; ctx.beginPath(); ctx.moveTo(W*0.15,dy); ctx.lineTo(W*0.85,dy); ctx.stroke();
+    }});
+  }
+  if(SH.prizes!==false){
+    const prizes=[]; if(Number(s.split)>0) prizes.push(`${(s.splitLabel||'').trim()}: ${money(s.split)}`);
+    if(Number(s.lastGoal)>0) prizes.push(`${(s.lastLabel||'').trim()}: ${money(s.lastGoal)}`);
+    const pz=prizes.join(' | ').replace(/^: /,'').replace(/\| : /,'| ');
+    let pr=''; if(Number(s.price)>0){ const secs=Math.max(1,Number(s.seconds)||1);
+      pr= fmt().numbered ? `${money(s.price)} a spot` : secs===1 ? `${money(s.price)} per second` : `${money(s.price)} a spot for ${secs} seconds`; }
+    const one=[pz,pr].filter(Boolean).join('  ·  ');
+    if(one){ const base=38*k; const fit=fitFont(ctx,one,HF,900,base,W*0.92,12);
+      const lines = (fit>=base*0.8 || !pz || !pr) ? [one] : [pz, pr+'.'];
+      B.push({h:lines.length*46*k, draw(y){ ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
+        lines.forEach((l,i)=>{ fitFont(ctx,l,HF,900,base,W*0.92,12); ctx.fillText(l,cx,y+46*k*(i+0.5)); }); }}); }
+    if(s.payLine.trim()) B.push({h:38*k, draw(y){ ctx.fillStyle=th.body; ctx.textAlign='center'; ctx.textBaseline='middle';
+      fitFont(ctx,s.payLine.trim(),HF,700,28*k,W*0.88,11); ctx.fillText(s.payLine.trim(),cx,y+this.h/2); }});
+  }
+  return B;
+}
 function buildBlocks(ctx,W,k,th){
+  if(isCompact()) return buildCompactBlocks(ctx,W,k,th);
   const HF=th.font||PF, SF=th.font||LO, SUBSTYLE=th.plainText?'':'italic', SUBW=th.plainText?400:600;
   const B=[], cx=W/2, s=state;
   const SH=s.show||{};
@@ -1184,7 +1255,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   // Cleaner style for tall tables (18 and 30 rows): hairline rules, zebra rows, tinted second columns,
   // a stronger rule every 5 rows and a clear split down the middle.
   const F=fmt(), R=F.rows;
-  const f=[0.39,0.11,0.11,0.39]; const cw=f.map(v=>v*tw); const xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
+  const f=[0.415,0.085,0.085,0.415]; const cw=f.map(v=>v*tw); const xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
   const tH=rh*R, [r0,g0,b0]=hexRgb(th.table), tc=a=>`rgba(${r0},${g0},${b0},${a})`;
   const dark=`rgb(${Math.round(r0*0.45)},${Math.round(g0*0.45)},${Math.round(b0*0.45)})`;
   const cellOf = i => i<R ? {r:i,name:0,num:1} : {r:i-R,name:3,num:2};
@@ -1201,7 +1272,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   vline(xs[1],0.3,0.9*u); vline(xs[2],0.3,0.9*u); vline(xs[3],0.3,0.9*u);
   const pad=Math.min(rh*0.22,cw[0]*0.04), cs=Math.min(rh*0.64,cw[0]*0.13);
   const cap=opts.plain?64:44; ctx.font=`800 100px ${TBLF}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
-  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.58,cap),Math.max(9,rh*0.3));
+  const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.64,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
@@ -1273,10 +1344,10 @@ function drawPoster(ctx,W,H,opts={}){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(state.decorations && th.deco!=='none') drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
-  const topPad=44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
+  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
-  const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?84*kk:20*kk;
+  const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?(isCompact()?58:84)*kk:20*kk;
     head=topPad*kk+blocks.reduce((a,b)=>a+b.h,0)+(showTable?gapT*kk*2:0)+footH+botPad*kk; };
   measure(1);
   if(showTable && (H-head)/R<minRow){
@@ -1295,7 +1366,7 @@ function drawPoster(ctx,W,H,opts={}){
   const items=[...blocks]; if(showTable) items.push({h:tableH+gapT*k*2,table:true}); items.push({h:footH,footer:true});
   const gap=Math.min(extra/(items.length+1),48);
   let y=topPad*k+(extra-gap*(items.length-1))/2;
-  const tw = F.cols===2 ? (R>=18 ? W*0.82 : Math.min(W*0.82, Math.max(W*0.72, rh*16.5))) : Math.min(W*0.62, Math.max(W*0.5, rh*15));
+  const tw = F.cols===2 ? (R>=18 ? W*0.9 : Math.min(W*0.82, Math.max(W*0.72, rh*16.5))) : Math.min(W*0.62, Math.max(W*0.5, rh*15));
   if(state.decorations && th.deco==='gothic'){
     let yy=y, tableTop=null; for(const it of items){ if(it.table){ tableTop=yy+gapT*k; break; } if(it.footer){ tableTop=yy; break; } yy+=it.h+gap; }
     if(tableTop==null || tableTop-y<80) tableTop=H-60;
@@ -1304,7 +1375,7 @@ function drawPoster(ctx,W,H,opts={}){
   for(const it of items){
     if(it.table){ drawTable(ctx,(W-tw)/2,y+gapT*k,tw,rh,th,opts); }
     else if(it.footer){ if(showFooter && state.footer.trim()){ ctx.fillStyle=th.footer; ctx.textAlign='center'; ctx.textBaseline='middle';
-        fitFont(ctx,state.footer.trim(),th.titleFont||th.font||PF,th.titleFont?(th.titleWeight||400):700,(th.titleFont?58:48)*k,W*0.7,14); ctx.fillText(state.footer.trim(),W/2,y+it.h/2); } }
+        fitFont(ctx,state.footer.trim(),th.titleFont||th.font||PF,th.titleFont?(th.titleWeight||400):700,(th.titleFont?58:48)*k*(isCompact()?0.78:1),W*0.7,14); ctx.fillText(state.footer.trim(),W/2,y+it.h/2); } }
     else it.draw(y);
     y+=it.h+gap;
   }
@@ -1636,10 +1707,35 @@ function updateRowsSeg(){
   $('#fmtDesc').textContent=fmt().desc + (fmt().numbered ? ' — the price line drops “for 2 seconds”.' : '.') + ' Each table format keeps its own list of names.';
   const sec=document.querySelector('[data-key=seconds]'); if(sec){ sec.disabled=!!fmt().numbered; sec.title=fmt().numbered?'Not used with numbered spots':''; if(document.activeElement!==sec) sec.value=state.seconds; }
 }
+/* 15 rows (2-second spots) and 30 rows (1-second spots) cover the same 60 seconds:
+   spot 01/02 on 15 rows = :01 and :02 on 30 rows; 59/00 = :59 and :00. */
+const boardHasNames = n => (state.boards[n]||[]).some(q=>q.name.trim());
+function convertBoard(from,to){
+  const src=state.boards[from], out=EMPTY_SQUARES(FORMATS[to].spots);
+  for(let i=0;i<30;i++){ const a=2*i+1, b=(2*i+2)%60;
+    if(from===15 && to===30){ const q=src[i]; if(q.name.trim()){ out[a]={...q}; out[b]={...q}; } }
+    else if(from===30 && to===15){ const A=src[a], B=src[b], na=A.name.trim(), nb=B.name.trim();
+      if(na&&nb){ out[i]={ name: na===nb? na : `${na} / ${nb}`, paid: A.paid&&B.paid }; }
+      else if(na||nb){ const q=na?A:B; out[i]={name:q.name.trim(), paid:q.paid}; } } }
+  return out;
+}
+function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.tableRows===to){ state.squares=state.boards[to]; buildSquares(); } persist(); render(); }
+function updateCopyBtn(){
+  const b=$('#btnCopyBoard'); if(!b) return; const n=state.tableRows, other= n===15?30 : n===30?15 : null;
+  b.hidden = !other || !boardHasNames(other);
+  if(other) b.textContent=`⇄ Copy names from ${other}-row table`;
+}
+$('#btnCopyBoard').addEventListener('click',()=>{
+  const to=state.tableRows, from= to===15?30:15;
+  const go=()=>{ copyBoard(from,to); updateCopyBtn(); toast(`Names and checkmarks copied from the ${from}-row table`); };
+  if(boardHasNames(to)) askConfirm(`Replace this ${to}-row table?`,`Every name on the ${to}-row table will be replaced with the names from the ${from}-row table${to===15?' (two different names in one 2-second spot are shown together, like “Ann / Bob”)':''}.`,go); else go();
+});
 function setTableRows(n){
   if(state.tableRows===n) return;
-  state.tableRows=n; state.squares=state.boards[n]; if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); persist(); render();
-  toast(`Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`);
+  const prev=state.tableRows; let filled=false;
+  if(((prev===15&&n===30)||(prev===30&&n===15)) && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
+  state.tableRows=n; state.squares=state.boards[n]; if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
+  toast(filled ? `${FORMATS[n].label}: filled in from the ${prev}-row table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
 }
 function updateLayoutSeg(){
   $('#segLayout').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===state.layout));
@@ -1764,7 +1860,7 @@ document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click
   const names={table:'Table',game:'Game & teams',logos:'Team logos',prizes:'Prizes & price',headline:'Headline, subtitle & footer'};
   toast(`${names[key]} ${on?'shown on':'hidden from'} the poster`);
 }));
-function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
+function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
 initUI();
 loadStoredLogos();
 Promise.all([
@@ -1825,7 +1921,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.1.0';
+const APP_VERSION='2.3.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
