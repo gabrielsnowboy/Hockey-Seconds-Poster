@@ -244,6 +244,10 @@
             <button class="btn primary" id="btnDrawPlayers">🎲 Draw players</button>
             <label class="check" style="font-size:12.5px"><input type="checkbox" id="plGoalies"> Include goalies</label>
           </div>
+          <div class="plbtns">
+            <button class="btn" id="btnBoardExport" disabled>📋 Export full board</button>
+            <span class="hint" id="boardHint"></span>
+          </div>
           <div class="plimport" id="plImport" hidden>
             <div class="hint" id="plImportText"></div>
             <div class="plbtns" id="plImportBtns"></div>
@@ -388,6 +392,21 @@
     <div class="acts" style="justify-content:space-between">
       <div style="display:flex;gap:6px"><button class="btn small" id="cardPrev">◀</button><button class="btn small" id="cardNext">▶</button></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" id="cardShare" hidden>Share…</button><button class="btn small primary" id="cardSave" data-cfmt="png">Save PNG</button><button class="btn small" id="cardSaveJpg" data-cfmt="jpg">Save JPG</button><button class="btn small" id="cardCopy">Copy</button><button class="btn small" data-close>Close</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="boardModal" role="dialog" aria-modal="true">
+  <div class="box" style="max-width:min(640px,100%);width:100%">
+    <h3>Full board with players</h3>
+    <canvas id="boardCanvas" width="1080" height="1500" style="width:100%;height:auto;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.18);max-height:62vh;object-fit:contain"></canvas>
+    <div class="acts" style="flex-wrap:wrap">
+      <button class="btn small primary" id="boardShare" hidden>Share…</button>
+      <button class="btn small primary" data-bfmt="png">Save PNG</button>
+      <button class="btn small" data-bfmt="jpg">Save JPG</button>
+      <button class="btn small" data-bfmt="pdf">Save PDF</button>
+      <button class="btn small" id="boardCopy">Copy</button>
+      <button class="btn small" data-close>Close</button>
     </div>
   </div>
 </div>
@@ -1444,7 +1463,7 @@ cv.addEventListener('mousemove',e=>{ cv.style.cursor=hitAt(e)?'pointer':'default
 cv.addEventListener('click',e=>{
   const h=hitAt(e); if(!h) return;
   const q=state.squares[h.i];
-  if(q.name.trim() && !h.num){ q.paid=!q.paid; syncSquareRow(h.i); persist(); scheduleRender(); toast(`${q.name.trim()} (${spotLabel(h.i)}) ${q.paid?'marked paid ✓':'unmarked'}`); }
+  if(q.name.trim() && !h.num){ q.paid=!q.paid; if(!q.paid) onUnpaid(h.i); syncSquareRow(h.i); persist(); scheduleRender(); toast(`${q.name.trim()} (${spotLabel(h.i)}) ${q.paid?'marked paid ✓':'unmarked'}`); }
   else { focusSquare(h.i); }
 });
 function realLabel(i){ const n=2*i+1; return `${pad2(n)}/${pad2((n+1)%60)}`; }
@@ -1465,7 +1484,7 @@ function buildSquares(){
     inp.addEventListener('input',()=>{ setTimeout(()=>updateRowCard(i),0); state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } persist(); scheduleRender(); });
     inp.addEventListener('focus',()=>{ highlight=i; scheduleRender(); });
     inp.addEventListener('blur',()=>{ highlight=null; scheduleRender(); });
-    chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } state.squares[i].paid=chk.checked; persist(); scheduleRender(); });
+    chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } const wasPaid=state.squares[i].paid; state.squares[i].paid=chk.checked; if(wasPaid && !chk.checked) onUnpaid(i); persist(); scheduleRender(); });
     if(F.rows===18){ const t=document.createElement('div'); t.className='ptag'; t.innerHTML='<button class="btn small cardbtn" type="button">🏒 Show card</button>';
       t.querySelector('button').addEventListener('click',()=>openCard(i)); row.appendChild(t); }
     sqlist.appendChild(row);
@@ -1475,7 +1494,7 @@ function buildSquares(){
 function syncSquareRow(i){ const row=$('#sq'+i); if(!row) return; const [inp,chk]=row.querySelectorAll('input'); inp.value=state.squares[i].name; chk.checked=state.squares[i].paid; updateRowCard(i); }
 // the drawn player stays hidden until that spot is marked paid
 const spotPaid = i => !!(state.squares[i]?.paid && state.squares[i]?.name.trim());
-function updateRowCard(i){ const t=document.querySelector('#sq'+i+' .ptag'); if(!t) return;
+function updateRowCard(i){ setTimeout(()=>typeof updateBoardBtn==='function'&&updateBoardBtn(),0); const t=document.querySelector('#sq'+i+' .ptag'); if(!t) return;
   t.hidden = !(fmt().rows===18 && state.players18?.list?.[i] && spotPaid(i) && drawMatches(state.players18)); }
 function syncAllSquares(){ for(let i=0;i<MAX_SPOTS;i++) syncSquareRow(i); }
 function focusSquare(i){
@@ -1936,7 +1955,12 @@ async function loadRostersJson(){
   try{ const r=await fetch('rosters.json',{cache:'no-cache'}); if(!r.ok) throw 0; rostersJson=await r.json(); }catch(e){ rostersJson=false; }
   return rostersJson;
 }
+const rosterSession={};   // rosters already loaded this visit
 async function getRoster(abbr){
+  if(rosterSession[abbr]) return rosterSession[abbr].map(p=>({...p}));
+  const r=await getRosterFresh(abbr); if(r) rosterSession[abbr]=r; return r;
+}
+async function getRosterFresh(abbr){
   const rj=await loadRostersJson();
   if(rj && rj.teams && rj.teams[abbr]?.length && !(rj.updated && rj.updated < BUILTIN_ROSTERS.updated)){ rosterInfo[abbr]={src:'file',updated:rj.updated}; return rj.teams[abbr].map(p=>({...p})); }
   try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),6000);
@@ -1951,7 +1975,7 @@ const fmtWhen=iso=>{ try{ return new Date(iso).toLocaleDateString(undefined,{mon
 
 let plImportTeam=null;
 async function refreshPlayersBox(){
-  const box=$('#playersBox'); if(!box) return; box.hidden = state.tableRows!==18; if(box.hidden) return;
+  const box=$('#playersBox'); if(!box) return; box.hidden = state.tableRows!==18; if(box.hidden) return; updateBoardBtn();
   $('#plStatus').textContent='Loading rosters…';
   const teams=[state.away,state.home], R=await Promise.all(teams.map(getRoster));
   const missing=teams.filter((t,i)=>!R[i]);
@@ -1986,6 +2010,25 @@ async function autoRedraw(){
   const P=state.players18; if(autoRedrawBusy || !P || !P.list?.some(Boolean) || drawMatches(P)) return;
   autoRedrawBusy=true; try{ await drawPlayers(true); } finally{ autoRedrawBusy=false; }
 }
+/* Anti-cheat for the 18-row player draw: the first time a paid number is unticked, that number gets a
+   different player (same team, not already on the board), so the revealed player can't be kept without paying.
+   Each number gets that one redraw only — ticking and unticking again keeps the same player. */
+async function onUnpaid(i){
+  const P=state.players18; if(fmt().rows!==18 || !P || !P.list?.[i] || !drawMatches(P)) return;
+  P.rerolled = P.rerolled || Array(36).fill(false);
+  if(P.rerolled[i]){ toast(`Number ${i+1} keeps its player — it can only be redrawn once`,3500); updateRowCard(i); return; }
+  P.rerolled[i]=true; persist();            // lock first, so quick repeated toggles can't sneak in a second redraw
+  const cur=P.list[i], team=cur.team, R=await getRoster(team);
+  const key=p=>`${p.team}|${p.first}|${p.last}|${p.num}`, taken=new Set(P.list.filter(Boolean).map(key));
+  const allowG = P.goalies!==undefined ? P.goalies : !!cur.goalie;
+  let pool=(R||[]).map(p=>({...p,team})).filter(p=>!taken.has(key(p)) && (allowG || !p.goalie));
+  if(!pool.length) pool=(R||[]).map(p=>({...p,team})).filter(p=>!taken.has(key(p)));          // fall back to anyone unused
+  if(pool.length){ P.list[i]=pool[Math.floor(Math.random()*pool.length)];
+    toast(`Number ${i+1} is unpaid — it now has a different ${TEAM[team]?.name||team} player`,3500); }
+  else toast(`Number ${i+1} is unpaid — no other ${TEAM[team]?.name||team} players left, so it keeps its player`,3500);
+  persist(); updateRowCard(i); buildSquaresKeepScroll();
+}
+function buildSquaresKeepScroll(){ const pn=document.querySelector('.panel'), sl=$('#sqlist'); const a=pn?.scrollTop, b=sl?.scrollTop; buildSquares(); if(pn) pn.scrollTop=a; if(sl) sl.scrollTop=b; }
 async function drawPlayers(auto){
   const teams=[state.away,state.home]; const R=await Promise.all(teams.map(getRoster));
   const goalies=$('#plGoalies').checked;
@@ -1996,8 +2039,8 @@ async function drawPlayers(auto){
   const spare=[...pools[0].slice(18),...pools[1].slice(18)]; while(picks.length<36 && spare.length) picks.push(spare.shift());
   if(!picks.length){ toast('No rosters available for these teams yet'); return; }
   shuffle(picks);
-  state.players18={teams, drawn:new Date().toISOString(), list:Array.from({length:36},(_,i)=>picks[i]||null)};
-  persist(); buildSquares(); refreshPlayersBox(); render();
+  state.players18={teams, drawn:new Date().toISOString(), goalies, list:Array.from({length:36},(_,i)=>picks[i]||null), rerolled:Array(36).fill(false)};
+  persist(); buildSquares(); refreshPlayersBox(); updateBoardBtn(); render();
   toast(auto===true ? `New game: players redrawn for ${teamFull(state.away)} vs ${teamFull(state.home)} 🎲` : `Players drawn for numbers 1–${Math.min(36,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
 }
 $('#btnDrawPlayers').addEventListener('click',()=>{
@@ -2076,6 +2119,63 @@ if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['
 $('#cardShare').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); const who=(state.squares[cardIdx]?.name||'').trim(), pl=state.players18.list[cardIdx]; await navigator.share({files:[new File([b],cardName(cardIdx),{type:'image/png'})], text: `${who?who+', your':'Your'} number ${cardIdx+1} is ${pl.first} ${pl.last} #${pl.num??''} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
 
+
+/* ===================== FULL BOARD EXPORT (18 rows) ===================== */
+const boardFull = () => fmt().rows===18 && state.squares.slice(0,36).every(q=>q.name.trim());
+function updateBoardBtn(){
+  const b=$('#btnBoardExport'); if(!b) return; const P=state.players18, n=state.squares.slice(0,36).filter(q=>q.name.trim()).length;
+  const ok = boardFull() && P && P.list?.some(Boolean) && drawMatches(P);
+  b.disabled=!ok;
+  $('#boardHint').textContent = ok ? '' : !(P && P.list?.some(Boolean)) ? 'Draw players first.' : `Available when all 36 spots have names (${n}/36).`;
+}
+function drawBoard(cv){
+  const P=state.players18, W=1080, x=cv.getContext('2d'), rowH=66, top=250, colW=(W-60-20)/2;
+  const H=top+18*rowH+70; cv.width=W; cv.height=H;
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+  // header
+  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#111';
+  const title=(state.show?.headline!==false && state.title.trim()) ? state.title.trim() : 'Player Draw';
+  let fs=54; x.font=`800 ${fs}px ${OS}`; while(x.measureText(title).width>W*0.86 && fs>24){ fs--; x.font=`800 ${fs}px ${OS}`; } x.fillText(title,W/2,56);
+  drawLogo(x,state.away,W*0.12,150,120,90); drawLogo(x,state.home,W*0.88,150,120,90);
+  x.font=`800 34px ${OS}`; const m=`${teamFull(state.away)}  VS  ${teamFull(state.home)}`; fs=34; while(x.measureText(m).width>W*0.62 && fs>16){ fs--; x.font=`800 ${fs}px ${OS}`; } x.fillText(m,W/2,138);
+  x.fillStyle='#555'; x.font=`600 24px ${OS}`; x.fillText(fmtDateShort(state.date,state.time),W/2,182);
+  x.fillStyle='#777'; x.font=`600 20px ${OS}`; x.fillText('Number · Buyer · Player',W/2,220);
+  // rows
+  for(let i=0;i<36;i++){
+    const col=i<18?0:1, r=i%18, X=30+col*(colW+20), Y=top+r*rowH, q=state.squares[i], p=P.list[i], paid=q.paid && q.name.trim();
+    const t=TEAM[p?.team]||{c1:'#666'}, tc= lum(t.c1)>0.7 ? '#333' : t.c1;
+    x.fillStyle= r%2 ? '#f6f6f8' : '#ffffff'; x.fillRect(X,Y,colW,rowH);
+    x.strokeStyle='#e3e3e8'; x.lineWidth=1; x.strokeRect(X+.5,Y+.5,colW-1,rowH-1);
+    // number badge
+    x.fillStyle= paid ? tc : '#9a9aa3'; x.beginPath(); x.roundRect(X+8,Y+9,54,rowH-18,10); x.fill();
+    x.fillStyle='#fff'; x.font=`800 26px ${OS}`; x.textAlign='center'; x.fillText(String(i+1),X+35,Y+rowH/2+1);
+    // buyer
+    x.textAlign='left'; x.fillStyle='#111'; let f2=24; x.font=`700 ${f2}px ${OS}`; const nm=q.name.trim();
+    while(x.measureText(nm).width>colW-130 && f2>12){ f2--; x.font=`700 ${f2}px ${OS}`; } x.fillText(nm,X+74,Y+22);
+    // player (only once paid)
+    x.font=`600 19px ${OS}`;
+    if(paid && p){ x.fillStyle=tc; const pt=`#${p.num??'–'} ${p.first} ${p.last} · ${p.team}`; let f3=19; while(x.measureText(pt).width>colW-130 && f3>11){ f3--; x.font=`600 ${f3}px ${OS}`; } x.fillText(pt,X+74,Y+48); }
+    else { x.fillStyle='#9a9aa3'; x.fillText('🔒 Unlocks when paid',X+74,Y+48); }
+    if(paid) drawCheck(x,X+colW-44,Y+rowH/2-15,30,'#00B050');
+  }
+  x.textAlign='center'; x.fillStyle='#888'; x.font=`600 20px ${OS}`;
+  const paidN=state.squares.slice(0,36).filter(q=>q.paid&&q.name.trim()).length;
+  x.fillText(`${paidN} of 36 paid${state.footer.trim()&&state.show?.headline!==false?' · '+state.footer.trim():''}`,W/2,H-34);
+}
+$('#btnBoardExport').addEventListener('click',()=>{ if($('#btnBoardExport').disabled) return; drawBoard($('#boardCanvas')); $('#boardModal').classList.add('open'); });
+const boardName=ext=>`player-board-${state.away}-vs-${state.home}-${state.date||'game'}.${ext}`.toLowerCase();
+async function boardBlob(fmt){ const cv=$('#boardCanvas');
+  if(fmt==='png') return canvasBlob(cv,'image/png');
+  if(fmt==='jpg') return canvasBlob(cv,'image/jpeg',0.93);
+  if(!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const {jsPDF}=window.jspdf; const w=cv.width*0.75, h=cv.height*0.75; const pdf=new jsPDF({orientation:'portrait',unit:'pt',format:[w,h]});
+  pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,w,h); return pdf.output('blob'); }
+document.querySelectorAll('[data-bfmt]').forEach(b=>b.addEventListener('click',async()=>{ const f=b.dataset.bfmt;
+  try{ saveBlob(await boardBlob(f),boardName(f)); }catch(e){ toast(f==='pdf'?'PDF maker couldn’t load (check your internet).':'Export failed',4000); } }));
+$('#boardCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':await boardBlob('png')})]); toast('Board copied'); }catch(e){ toast('Copying images isn’t allowed here — use Save'); } });
+if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#boardShare').hidden=false; }catch(e){} }
+$('#boardShare').addEventListener('click',async()=>{ try{ await navigator.share({files:[new File([await boardBlob('png')],boardName('png'),{type:'image/png'})], text:`Player draw · ${teamFull(state.away)} vs ${teamFull(state.home)} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
+
 /* ===================== RANDOM SPOT PICKER ===================== */
 let randBusy=false;
 function flashRow(i){ const row=$('#sq'+i); if(!row) return; row.scrollIntoView({block:'nearest',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),2500); }
@@ -2132,7 +2232,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.6.2';
+const APP_VERSION='2.8.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
