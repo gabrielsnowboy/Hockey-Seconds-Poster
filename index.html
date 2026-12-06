@@ -1743,11 +1743,24 @@ function updateThemeHints(){
 }
 function render(){
   updateThemeHints();
-  const sz=SIZES[state.size];
+  const sz=SIZES[state.size]||SIZES.poster; if(!SIZES[state.size]) state.size='poster';
   if(cv.width!==sz.w||cv.height!==sz.h){ cv.width=sz.w; cv.height=sz.h; }
-  drawPoster(cctx,sz.w,sz.h,{highlight});
-  renderStats(); refreshBanner();
+  try{ drawPoster(cctx,sz.w,sz.h,{highlight}); render._fails=0; }
+  catch(e){ console.error('Poster drawing failed',e);            // try again shortly instead of leaving a blank poster
+    render._fails=(render._fails||0)+1; if(render._fails<4) setTimeout(render,250*render._fails); }
+  try{ renderStats(); refreshBanner(); }catch(e){ console.error(e); }
 }
+/* Phones can wipe a canvas while the app is in the background (or when memory runs low) without telling the page.
+   Redraw whenever that may have happened, so the preview never stays blank. */
+cv.addEventListener('contextrestored',()=>render());
+cv.addEventListener('contextlost',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(render,60); });
+window.addEventListener('pageshow',()=>setTimeout(render,60));
+window.addEventListener('focus',()=>setTimeout(render,60));
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>render());
+window.addEventListener('load',()=>setTimeout(render,100));
+/* last safety net: if the preview is still blank shortly after opening, draw it again */
+setTimeout(()=>{ try{ const d=cctx.getImageData(0,0,cv.width,Math.min(cv.height,400)).data; let ink=0; for(let i=0;i<d.length;i+=4*61){ if(d[i]<235||d[i+1]<235||d[i+2]<235){ ink++; if(ink>3) break; } } if(ink<=3) render(); }catch(e){ render(); } },1500);
 function canvasPoint(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; }
 function hitAt(e){ const [x,y]=canvasPoint(e); return hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h); }
 cv.addEventListener('mousemove',e=>{ cv.style.cursor=hitAt(e)?'pointer':'default'; });
@@ -2921,7 +2934,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.29.0';
+const APP_VERSION='2.29.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
