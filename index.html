@@ -765,6 +765,7 @@ const FORMATS = {
   19:{rows:19, cols:2, spots:38, numbered:true, players:true, goalies:true, label:'19 rows with goalie', desc:'Player pool with goalies · 38 numbers (1–38), each drawn a random NHL player, goalies included · two columns'},
   31:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, reverse:true, label:'30 reverse', desc:'Seconds pool · 59 spots · each second paired with its reverse on the clock (:01/:59) · :00/:30 and :30/:00 are one spot · two columns'},
   30:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, label:'30 rows', desc:'Seconds pool · 60 spots of 1 second (:00 – :59) · two columns'},
+  33:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, reverse:true, list:true, label:'30 reverse list', desc:'Seconds pool · 59 spots · each second paired with its reverse (:01/:59) · second then name in each column, like a sign-up sheet · the second turns green when paid'},
   32:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, list:true, label:'30 list', desc:'Seconds pool · 60 spots of 1 second (:00 – :59) · each column reads second then name, like a sign-up sheet · the second turns green when paid'},
 };
 const fmt = () => FORMATS[state.tableRows] || FORMATS[15];
@@ -783,7 +784,7 @@ function fixPairs(){ if(!fmt().reverse) return; const a=state.squares[0], b=stat
   if(a.name.trim() && !b.name.trim()) state.squares[30]={...a}; else if(b.name.trim() && !a.name.trim()) state.squares[0]={...b};
   else if(a.name.trim() && (a.name!==b.name || a.paid!==b.paid)) state.squares[30]={...a}; }
 const sellable = i => !(fmt().reverse && i===30);   // the :30/:00 row is the same spot as :00/:30   // :01↔:59 … :29↔:31, and :00↔:30 as on the reverse sheet
-const spotLabel = i => { const F=fmt(); return F.list ? `:${pad2(i)}` : F.numbered ? String(i+1) : F.reverse ? `:${pad2(i)}/:${pad2(revSec(i))}` : F.spots===60 ? `:${pad2(i)}` : `${pad2(2*i+1)}/${pad2((2*i+2)%60)}`; };
+const spotLabel = i => { const F=fmt(); return (F.list && !F.reverse) ? `:${pad2(i)}` : F.numbered ? String(i+1) : F.reverse ? `:${pad2(i)}/:${pad2(revSec(i))}` : F.spots===60 ? `:${pad2(i)}` : `${pad2(2*i+1)}/${pad2((2*i+2)%60)}`; };
 const visibleSpots = () => state.squares.slice(0, fmt().spots);
 function defaultSquares(){
   const s = EMPTY_SQUARES(30);
@@ -1608,19 +1609,23 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
 /* "30 list": a plain sign-up sheet — in each column the second, then the name; no checkmarks,
    the second's cell turns green when that spot is paid */
 function drawListTable(ctx,tx,ty,tw,rh,th,opts){
-  const F=fmt(), R=F.rows, f=[0.1,0.4,0.1,0.4], cw=f.map(v=>v*tw), xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
+  const F=fmt(), R=F.rows, f= F.reverse ? [0.16,0.34,0.16,0.34] : [0.1,0.4,0.1,0.4], cw=f.map(v=>v*tw), xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
   const tH=rh*R, [r0,g0,b0]=hexRgb(th.table), tc=a=>`rgba(${r0},${g0},${b0},${a})`, u=Math.max(1,rh/26);
   const cellOf = i => i<R ? {r:i,num:0,name:1} : {r:i-R,num:2,name:3};
   ctx.fillStyle=th.cell; ctx.fillRect(tx,ty,tw,tH);
   if(opts.highlight!=null && opts.highlight<F.spots){ const c=cellOf(opts.highlight); ctx.fillStyle='rgba(255,214,0,.4)'; ctx.fillRect(xs[c.name],ty+c.r*rh,cw[c.name],rh); }
   const cap=opts.plain?64:44, pad=Math.min(rh*0.25,cw[1]*0.04);
-  ctx.font=`800 100px ${TBLF}`; const lab=Math.min(rh*0.62,cap,(cw[0]-pad*1.6)/ctx.measureText(':00').width*100);
+  ctx.font=`800 100px ${TBLF}`; let labW=ctx.measureText(':00').width; if(F.reverse){ ctx.font=`600 100px ${TBLF}`; labW+=ctx.measureText('/:30').width*0.62; }
+  const lab=Math.min(rh*0.62,cap,(cw[0]-pad*1.6)/labW*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[1],pad,0,Math.min(rh*0.64,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2, q=state.squares[i], paid=q.paid && q.name.trim();
     if(paid){ ctx.fillStyle=th.check; ctx.fillRect(xs[c.num],y,cw[c.num],rh); }
     ctx.fillStyle=paid?'#ffffff':'#111111'; ctx.font=`800 ${lab}px ${TBLF}`; ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.fillText(`:${pad2(i)}`,xs[c.num]+pad*0.8,my+u);
+    const cx=xs[c.num]+cw[c.num]/2;                       // centred in the cell
+    if(F.reverse){ const a=`:${pad2(i)}`, b2=`/:${pad2(revSec(i))}`, small=lab*0.62; const wa=ctx.measureText(a).width; ctx.font=`600 ${small}px ${TBLF}`; const wb=ctx.measureText(b2).width;
+      const x0=cx-(wa+wb)/2; ctx.font=`800 ${lab}px ${TBLF}`; ctx.fillText(a,x0,my+u); ctx.font=`600 ${small}px ${TBLF}`; ctx.fillText(b2,x0+wa,my+u+lab*0.12); }
+    else { ctx.textAlign='center'; ctx.fillText(`:${pad2(i)}`,cx,my+u); }
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
     if(!q.name.trim()) continue;
     ctx.fillStyle='#121212'; fitFont(ctx,q.name.trim(),TBLF,700,nameBase,cw[c.name]-pad*2,Math.max(9,rh*0.3)); ctx.textAlign='left'; ctx.textBaseline='middle';
@@ -1689,7 +1694,7 @@ function drawPoster(ctx,W,H,opts={}){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(state.decorations && th.deco!=='none') drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
-  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,19:32,30:25,31:25,32:25}[state.tableRows]||38, maxRow={15:60,18:54,19:52,30:40,31:40,32:40}[state.tableRows]||60;
+  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,19:32,30:25,31:25,32:25,33:25}[state.tableRows]||38, maxRow={15:60,18:54,19:52,30:40,31:40,32:40,33:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
   const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?(isCompact()?58:84)*kk:20*kk;
@@ -2063,7 +2068,7 @@ function bindFields(){
 function buildRowsSeg(){
   const seg=$('#segRows');
   const btns=ks=>ks.map(k=>[String(k),FORMATS[k]]).map(([k,f])=>`<button data-rows="${k}" aria-pressed="${String(state.tableRows)===k}" title="${f.desc}">${f.label}</button>`).join('');
-  seg.innerHTML=`<div class="fgrp"><span class="fglbl">⏱ Seconds</span><div class="seg">${btns([15,30,31,32])}</div></div><div class="fgrp"><span class="fglbl">🏒 Players</span><div class="seg">${btns([18,19])}</div></div>`;
+  seg.innerHTML=`<div class="fgrp"><span class="fglbl">⏱ Seconds</span><div class="seg">${btns([15,30,31,32,33])}</div></div><div class="fgrp"><span class="fglbl">🏒 Players</span><div class="seg">${btns([18,19])}</div></div>`;
   seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTableRows(Number(b.dataset.rows))));
   updateRowsSeg();
 }
@@ -2076,12 +2081,12 @@ function updateRowsSeg(){
 /* 15 rows (2-second spots) and 30 rows (1-second spots) cover the same 60 seconds:
    spot 01/02 on 15 rows = :01 and :02 on 30 rows; 59/00 = :59 and :00. */
 const boardHasNames = n => (state.boards[n]||[]).some(q=>q.name.trim());
-const secKind = n => n===15 ? 2 : (n===30||n===31||n===32) ? 1 : 0;
+const secKind = n => n===15 ? 2 : (n===30||n===31||n===32||n===33) ? 1 : 0;
 function convertBoard(from,to){
   const src=state.boards[from], out=EMPTY_SQUARES(FORMATS[to].spots);
   if(FORMATS[from].players && FORMATS[to].players){ for(let i=0;i<out.length;i++) if(src[i]) out[i]={...src[i]}; return out; }
   if(secKind(from)===1 && secKind(to)===1) return src.map(q=>({...q}));
-  if(from===31||from===32) from=30; if(to===31||to===32) to=30;
+  if(from>=31) from=30; if(to>=31) to=30;
   for(let i=0;i<30;i++){ const a=2*i+1, b=(2*i+2)%60;
     if(from===15 && to===30){ const q=src[i]; if(q.name.trim()){ out[a]={...q}; out[b]={...q}; } }
     else if(from===30 && to===15){ const A=src[a], B=src[b], na=A.name.trim(), nb=B.name.trim();
@@ -2090,10 +2095,10 @@ function convertBoard(from,to){
   return out;
 }
 function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.tableRows===to){ state.squares=state.boards[to]; fixPairs(); buildSquares(); } persist(); render(); }
-function copySource(){ const n=state.tableRows; const prefs={15:[30,32,31],30:[32,15,31],31:[30,32,15],32:[30,15,31],18:[19],19:[18]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
+function copySource(){ const n=state.tableRows; const prefs={15:[30,32,31,33],30:[32,15,31,33],31:[33,30,32,15],32:[30,15,31,33],33:[31,30,32,15],18:[19],19:[18]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
 function updateCopyBtn(){
   const b=$('#btnCopyBoard'); if(!b) return; const other=copySource();
-  const n=state.tableRows, sources={15:[30,32,31],30:[32,15,31],31:[30,32,15],32:[30,15,31],18:[19],19:[18]}[n]||[];
+  const n=state.tableRows, sources={15:[30,32,31,33],30:[32,15,31,33],31:[33,30,32,15],32:[30,15,31,33],33:[31,30,32,15],18:[19],19:[18]}[n]||[];
   b.hidden=false; b.disabled=!other;
   b.textContent = other ? `⇄ Copy names from ${FORMATS[other].label} table` : `⇄ Copy names from ${sources.map(k=>FORMATS[k].label).join(' or ')}`;
   b.title = other ? '' : `Nothing to copy yet — the ${sources.map(k=>FORMATS[k].label).join(' and ')} table${sources.length>1?'s are':' is'} empty. Add names there first, then come back to this table.`;
@@ -2106,7 +2111,9 @@ $('#btnCopyBoard').addEventListener('click',()=>{
 function setTableRows(n){
   if(state.tableRows===n) return;
   const prev=state.tableRows; let filled=false;
-  const sameKind=(secKind(prev)&&secKind(n)) || (FORMATS[prev].players&&FORMATS[n].players);
+  /* Seconds tables never fill each other automatically — each one is its own board (people can run several at once).
+     The player tables (18 ↔ 19) still carry names over when the new one is empty. */
+  const sameKind=(FORMATS[prev].players&&FORMATS[n].players);
   if(sameKind && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
   /* each table keeps its own price; the first switch between 2-second and 1-second tables converts it so a full board is worth the same */
   state.prices = state.prices || {}; state.prices[prev]=state.price; let priceNote='';
@@ -2914,7 +2921,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.27.1';
+const APP_VERSION='2.29.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

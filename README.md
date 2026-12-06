@@ -15,7 +15,8 @@ SecondSpots makes posters for **hockey seconds pools** and **hockey player pools
   - **30 rows** (seconds pool): 60 spots of 1 second (:00 – :59) in two columns
   - **30 reverse** (seconds pool): the same 60 spots, each paired with its reverse on the clock (:01/:59, :02/:58 … :00/:30); :00/:30 and :30/:00 are the same pair, so they always share one buyer and count as one spot (59 spots)
   - **30 list** (seconds pool): 60 one-second spots laid out like a printed sign-up sheet — in each column the second (:00–:59) then the name; no checkmarks, the second's cell turns green when paid
-  - Each format keeps its own list of names; switching from 15 to 30 rows (or back) fills the empty table in automatically, and **⇄ Copy names** copies them across anytime
+  - **30 reverse list** (seconds pool): the 30 reverse spots (:00/:30, :01/:59 …) in the 30 list sign-up-sheet layout; no checkmarks, the second's cell turns green when paid
+  - Each format keeps its own list of names. The Seconds tables never copy names into each other on their own, so you can run several at once (for example a 15-row board and a 30 list board for the same game). If you do want to bring names over, use **⇄ Copy names from …** under **More options**. The player tables (18 ↔ 19 rows) still fill an empty table from the other one.
 - Pick any NHL matchup. All 32 teams' 2025–26 logos are built in.
 - Set the date, time, prizes and price per spot
 - Turn each part of the poster on or off with the switch on its section (table, game & teams, prizes & price, headline)
@@ -110,7 +111,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.27.1';` to a new number, for example `'v2.27.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.29.0';` to a new number, for example `'v2.29.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos
