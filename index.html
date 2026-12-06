@@ -323,6 +323,7 @@
   .sq>label input{margin:0;width:20px;height:20px}
   .sq>.ptag{grid-area:card;margin:0;padding:0}
   .paidkey{color:var(--muted);font-weight:600}
+  .toprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:-2px}
   .progress .ptxt .profit{padding:0 8px;border-radius:999px}
   .progress .ptxt .profit.pos{background:#e5f6ea;color:#137a37}
   .progress .ptxt .profit.neg{background:#fdecea;color:#b3261e}
@@ -369,6 +370,10 @@
           <div class="fgroups" id="segRows"></div>
         </div>
         <div class="progress" id="stats"></div>
+        <div class="toprow">
+          <button class="btn small primary" id="btnOpenSpots">📋 Copy open spots</button>
+          <button class="btn small" id="btnCopyNames" title="Copy the names on this table, ready to paste">📋 Copy names</button>
+        </div>
         <div class="quick">
           <input type="text" id="qaName" placeholder="Type a buyer’s name…" autocomplete="off" aria-label="Buyer name">
           <button class="btn primary" id="qaAdd">＋ Add</button>
@@ -388,6 +393,7 @@
           <summary>More options</summary>
           <div class="morebody">
             <div class="hint" id="fmtDesc"></div>
+            <div><button class="btn small" id="btnCopyBoard" hidden></button></div>
             <div class="optrow"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Spots per name
               <input type="number" id="qaCount" min="1" max="60" value="1" style="width:64px"></label></div>
             <label class="check"><input type="checkbox" id="qaPaid"> Mark new names as paid ✓</label>
@@ -405,8 +411,6 @@
         </details>
         <div class="sqlist" id="sqlist"></div>
         <div class="line" style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn small primary" id="btnOpenSpots">📋 Copy open spots</button>
-          <button class="btn small" id="btnCopyBoard" hidden></button>
           <button class="btn small" id="btnAllPaid">Tick all named spots</button>
           <button class="btn small" id="btnClear">New blank sheet…</button>
         </div>
@@ -2055,8 +2059,10 @@ function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.ta
 function copySource(){ const n=state.tableRows; const prefs={15:[30,31],30:[15,31],31:[30,15],18:[19],19:[18]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
 function updateCopyBtn(){
   const b=$('#btnCopyBoard'); if(!b) return; const other=copySource();
-  b.hidden = !other;
-  if(other) b.textContent=`⇄ Copy names from ${FORMATS[other].label} table`;
+  const n=state.tableRows, sources={15:[30,31],30:[15,31],31:[30,15],18:[19],19:[18]}[n]||[];
+  b.hidden=false; b.disabled=!other;
+  b.textContent = other ? `⇄ Copy names from ${FORMATS[other].label} table` : `⇄ Copy names from ${sources.map(k=>FORMATS[k].label).join(' or ')}`;
+  b.title = other ? '' : `Nothing to copy yet — the ${sources.map(k=>FORMATS[k].label).join(' and ')} table${sources.length>1?'s are':' is'} empty. Add names there first, then come back to this table.`;
 }
 $('#btnCopyBoard').addEventListener('click',()=>{
   const to=state.tableRows, from=copySource(); if(!from) return;
@@ -2729,10 +2735,20 @@ function fillOpenText(){ const list=openSpotsText(); const body=list.join('-');
   $('#openTitle').textContent = `Open spots (${list.length})`; return list.length; }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta=$('#openText'); ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(e2){ return false; } } }
 $('#btnOpenSpots').addEventListener('click',async()=>{
+  $('#openTitle').textContent='Open spots'; $('#openHeader').closest('label').hidden=false; $('#openText').rows=4;
   const n=fillOpenText(); $('#openModal').classList.add('open');
   if(n && await copyText($('#openText').value)) toast(`${n} open spot${n==1?'':'s'} copied — paste them into your post`,3500);
 });
 $('#openHeader').addEventListener('change',fillOpenText);
+/* Copy names: every taken spot on the selected table, one per line, ✓ when paid */
+$('#btnCopyNames').addEventListener('click',async()=>{
+  const F=fmt(), lines=[];
+  for(let i=0;i<F.spots;i++){ const q=state.squares[i]; if(!sellable(i) || !q.name.trim()) continue; lines.push(`${spotLabel(i)} ${q.name.trim()}${q.paid?' ✓':''}`); }
+  $('#openTitle').textContent=`Names · ${F.label}`; $('#openHeader').closest('label').hidden=true;
+  $('#openText').value = lines.length ? lines.join('\n') : 'No names yet.'; $('#openText').rows=Math.min(14,Math.max(4,lines.length));
+  $('#openModal').classList.add('open');
+  if(lines.length && await copyText($('#openText').value)) toast(`${lines.length} name${lines.length==1?'':'s'} copied — paste them anywhere`,3500);
+});
 $('#openCopy').addEventListener('click',async()=>{ toast(await copyText($('#openText').value) ? 'Copied' : 'Select the text and copy it'); });
 if(navigator.share){ $('#openShare').hidden=false; }
 $('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({text:$('#openText').value}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
@@ -2860,7 +2876,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.24.0';
+const APP_VERSION='2.25.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
