@@ -110,6 +110,14 @@
   .mxopts{display:flex;flex-direction:column;gap:8px}
   .mxopts>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .mxopts .lbl-inline{min-width:110px}
+  .setbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;position:relative;flex-wrap:wrap}
+  .setbar select{flex:1;min-width:120px;width:auto;padding:6px 8px;font-weight:700}
+  .setbar .lbl-inline{min-width:0}
+  .setmenu{position:absolute;right:8px;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;z-index:30;min-width:230px;padding:4px}
+  .setmenu[hidden]{display:none}
+  .setmenu>button{font:inherit;font-size:13px;font-weight:600;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+  .setmenu>button:hover{background:#f4f1ed}
+  .setmenu .danger{color:#b3261e}
   .colhead{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:4px}
   /* preview */
   .preview{position:sticky;top:72px;align-self:start;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -177,6 +185,7 @@
     #poster{max-height:100%;max-width:100%}
     .panel{order:1;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 12px;gap:10px}
     .panel>details.card,.panel>.export{display:none}
+    .setbar{padding:6px 8px}
     body[data-mtab=table] .panel>details[data-tab=table],
     body[data-mtab=game] .panel>details[data-tab=game],
     body[data-mtab=prizes] .panel>details[data-tab=prizes],
@@ -217,6 +226,18 @@
 <div class="layout">
   <!-- ============ EDITOR ============ -->
   <div class="panel">
+    <div class="setbar">
+      <label class="lbl-inline" for="setSel">Set</label>
+      <select id="setSel" aria-label="Choose a set"></select>
+      <button class="btn small primary" id="btnNewSet" title="Start another set for this game">＋ New set</button>
+      <button class="btn small" id="btnSetMenu" aria-haspopup="true" title="Rename, duplicate or delete this set">⋯</button>
+      <div class="setmenu" id="setMenu" hidden>
+        <button id="btnSetRename">✎ Rename</button>
+        <button id="btnSetDup">⧉ Duplicate (with names)</button>
+        <label class="check" style="font-size:12.5px;padding:6px 10px"><input type="checkbox" id="setShowName"> Show set name on poster</label>
+        <button id="btnSetDel" class="danger">🗑 Delete this set</button>
+      </div>
+    </div>
 
     <details class="card" open>
       <summary><span class="sumtxt">Squares &amp; payments</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="table" aria-checked="true" aria-label="Show Squares and payments on the poster" title="Show on poster"><span></span></button></summary>
@@ -453,6 +474,14 @@
   </div>
 </div>
 
+<div class="modal" id="setNameModal" role="dialog" aria-modal="true">
+  <div class="box" style="max-width:min(420px,100%);width:100%">
+    <h3 id="setNameTitle">Name this set</h3>
+    <input type="text" id="setNameInput" maxlength="40" placeholder="e.g. Set 2, Game 3, Friday board">
+    <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn primary" id="setNameOk">Save</button></div>
+  </div>
+</div>
+
 <div class="modal" id="confirmModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3 id="confirmTitle">Are you sure?</h3>
@@ -604,6 +633,8 @@ const FORMATS = {
   30:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, label:'30 rows', desc:'Seconds pool · 60 spots of 1 second (:00 – :59) · two columns'},
 };
 const fmt = () => FORMATS[state.tableRows] || FORMATS[15];
+const setTag = () => (setsDB && setsDB.sets.length>1 && state.showSetName!==false) ? String(activeSet().name||'').toUpperCase() : '';
+const gameLine = () => [setTag(), fmtDateShort(state.date,state.time)].filter(Boolean).join(' · ');
 const revSec = i => i===0?30 : i===30?0 : 60-i;
 /* On the reverse sheet :00/:30 and :30/:00 are the same pair of seconds, so those two rows always hold the same buyer. */
 const pairOf = i => fmt().reverse ? (i===0?30 : i===30?0 : null) : null;
@@ -692,7 +723,18 @@ function compactDataUrl(url){ return new Promise(res=>{ if(!url||url.length<1200
   im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth||1; c.height=im.naturalHeight||1; c.getContext('2d').drawImage(im,0,0); res(compactCanvas(c)); };
   im.onerror=()=>res(url); im.src=url; }); }
 let saveT=null;
-function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} },250); }
+/* ===== Sets: several boards kept side by side; `state` is always the active set ===== */
+const SETS_KEY='secondspots.sets.v1';
+let setsDB=null;
+const newSetId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function loadSets(){
+  try{ const raw=localStorage.getItem(SETS_KEY); if(raw){ const d=JSON.parse(raw); if(d && Array.isArray(d.sets) && d.sets.length){ setsDB=d; return; } } }catch(e){}
+  setsDB={active:'s1', sets:[{id:'s1', name:'Set 1', created:new Date().toISOString(), state}]};
+}
+const activeSet=()=>setsDB.sets.find(x=>x.id===setsDB.active)||setsDB.sets[0];
+function saveSets(){ try{ activeSet().state=state; localStorage.setItem(SETS_KEY,JSON.stringify(setsDB)); }catch(e){} }
+function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} saveSets(); },250); }
+loadSets(); if(activeSet().state!==state){ state=normalize(activeSet().state); activeSet().state=state; }
 let logoSaveT=null;
 function persistLogos(){
   clearTimeout(logoSaveT);
@@ -1216,7 +1258,7 @@ function buildCompactBlocks(ctx,W,k,th){
       lines.forEach((l,i)=>ctx.fillText(l,cx,y+2*ks+33*ks*(i+0.5)));
     }});
   }
-  const dateStr=fmtDateShort(s.date,s.time);
+  const dateStr=gameLine();
   if(SH.game!==false){
     if(dateStr) B.push({h:34*k, draw(y){ ctx.fillStyle=th.text; ctx.globalAlpha=.85; ctx.textAlign='center'; ctx.textBaseline='middle';
       fitFont(ctx,dateStr,HF,700,25*k,W*0.86,11); ctx.fillText(dateStr,cx,y+this.h/2); ctx.globalAlpha=1; }});
@@ -1286,7 +1328,7 @@ function buildBlocks(ctx,W,k,th){
       lines.forEach((l,i)=>ctx.fillText(l,cx,y+4*ks+43*ks*(i+0.5)));
     }});
   }
-  const dateStr=fmtDateShort(s.date,s.time);
+  const dateStr=gameLine();
   if(SH.game!==false) B.push({h:(dateStr?48:8)*k+(s.showLogos?150:20)*k+64*k+22*k, draw(y){
     const xs=[W*0.26,W*0.74];
     // league / date header
@@ -1911,7 +1953,8 @@ async function makeBlob(fmt){
 }
 function fileName(ext){
   const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  return `secondspots-${slug(state.away)}-at-${slug(state.home)}-${state.date||'game'}-${state.size}${state.layout==='plain'?'-plain':''}.${ext}`;
+  const st= setsDB && setsDB.sets.length>1 ? '-'+slug(activeSet().name) : '';
+  return `secondspots-${slug(state.away)}-at-${slug(state.home)}-${state.date||'game'}${st}-${state.size}${state.layout==='plain'?'-plain':''}.${ext}`;
 }
 async function saveBlob(blob,name){
   const dl=await getDownloads();
@@ -1947,16 +1990,25 @@ $('#btnShare').addEventListener('click',async()=>{
 
 /* ===================== PROJECT FILES ===================== */
 $('#btnSaveProject').addEventListener('click',async()=>{
-  const data=JSON.stringify({app:'hockey-squares-poster',version:1,state,logos:uploadedLogos},null,1);
+  saveSets(); const data=JSON.stringify({app:'hockey-squares-poster',version:2,state,sets:setsDB,logos:uploadedLogos},null,1);
   await saveBlob(new Blob([data],{type:'application/json'}),`secondspots-project-${state.date||'game'}.json`);
 });
 $('#btnOpenProject').addEventListener('click',()=>{ $('#fileProject').value=''; $('#fileProject').click(); });
 $('#fileProject').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=async()=>{ let o; try{ o=JSON.parse(rd.result); }catch(err){ toast('That file isn’t a poster project'); return; }
-      state=normalize(o.state||o);
       if(o.logos&&typeof o.logos==='object'){ for(const [k,v] of Object.entries(o.logos)) if(TEAM[k]&&typeof v==='string') uploadedLogos[k]=await compactDataUrl(v); persistLogos(); }
-      persist(); initUI(); toast('Project opened'); };
+      saveSets();
+      if(o.sets && Array.isArray(o.sets.sets) && o.sets.sets.length){
+        /* a project with sets: add them next to the sets already here */
+        const have=new Set(setsDB.sets.map(x=>x.id)); let first=null;
+        for(const x of o.sets.sets){ if(!x||!x.state) continue; const id=have.has(x.id)?newSetId():(x.id||newSetId()); setsDB.sets.push({id,name:String(x.name||nextSetName()).slice(0,40),created:x.created||new Date().toISOString(),state:normalize(x.state)}); first=first||id; }
+        if(first) switchSet(first);
+        toast(`Project opened — ${o.sets.sets.length} set${o.sets.sets.length>1?'s':''} added`); return;
+      }
+      /* older single-board project: opens as a new set so nothing here is overwritten */
+      const id=newSetId(); setsDB.sets.push({id,name:nextSetName(),created:new Date().toISOString(),state:normalize(o.state||o)});
+      switchSet(id); toast('Project opened as a new set'); };
   rd.readAsText(f);
 });
 
@@ -2195,7 +2247,7 @@ function drawBoard(cv){
   let fs=54; x.font=`800 ${fs}px ${OS}`; while(x.measureText(title).width>W*0.86 && fs>24){ fs--; x.font=`800 ${fs}px ${OS}`; } x.fillText(title,W/2,56);
   drawLogo(x,state.away,W*0.12,150,120,90); drawLogo(x,state.home,W*0.88,150,120,90);
   x.font=`800 34px ${OS}`; const m=`${teamFull(state.away)}  VS  ${teamFull(state.home)}`; fs=34; while(x.measureText(m).width>W*0.62 && fs>16){ fs--; x.font=`800 ${fs}px ${OS}`; } x.fillText(m,W/2,138);
-  x.fillStyle='#555'; x.font=`600 24px ${OS}`; x.fillText(fmtDateShort(state.date,state.time),W/2,182);
+  x.fillStyle='#555'; x.font=`600 24px ${OS}`; x.fillText(gameLine(),W/2,182);
   x.fillStyle='#777'; x.font=`600 20px ${OS}`; x.fillText('Number · Buyer · Player',W/2,220);
   // rows
   for(let i=0;i<36;i++){
@@ -2403,6 +2455,50 @@ $('#openCopy').addEventListener('click',async()=>{ toast(await copyText($('#open
 if(navigator.share){ $('#openShare').hidden=false; }
 $('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({text:$('#openText').value}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
+
+/* ===================== SETS ===================== */
+function refreshSetBar(){
+  const sel=$('#setSel'); if(!sel) return;
+  sel.innerHTML=setsDB.sets.map(x=>{ const b=(x.state.boards?.[x.state.tableRows]||[]); const sp=FORMATS[x.state.tableRows]?.spots||b.length;
+    const n=b.slice(0,sp).filter(q=>q&&q.name&&q.name.trim()).length; return `<option value="${x.id}">${x.name.replace(/[<&]/g,'')} — ${n}/${sp - (FORMATS[x.state.tableRows]?.reverse?1:0)} taken</option>`; }).join('');
+  sel.value=setsDB.active;
+  $('#btnSetDel').disabled = setsDB.sets.length<2;
+  $('#setShowName').checked = state.showSetName!==false;
+}
+function switchSet(id){
+  if(id===setsDB.active) return; saveSets();
+  setsDB.active=id; state=normalize(activeSet().state); activeSet().state=state;
+  try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
+  saveSets(); initUI(); refreshSetBar(); render(); toast(`Now editing ${activeSet().name}`);
+}
+function nextSetName(){ let n=setsDB.sets.length+1; const names=new Set(setsDB.sets.map(x=>x.name)); while(names.has('Set '+n)) n++; return 'Set '+n; }
+function addSet(copyNames){
+  saveSets(); const base=JSON.parse(JSON.stringify(state));
+  if(!copyNames){ for(const k of Object.keys(FORMATS)) base.boards[k]=EMPTY_SQUARES(FORMATS[k].spots); base.squares=base.boards[base.tableRows]; base.players18=null; }
+  const id=newSetId(); setsDB.sets.push({id, name: copyNames ? `${activeSet().name} copy` : nextSetName(), created:new Date().toISOString(), state:base});
+  switchSet(id);
+}
+let setNameCb=null;
+function askSetName(title,val,cb){ $('#setNameTitle').textContent=title; $('#setNameInput').value=val; setNameCb=cb; $('#setNameModal').classList.add('open'); setTimeout(()=>{ $('#setNameInput').focus(); $('#setNameInput').select(); },50); }
+$('#setNameOk').addEventListener('click',()=>{ const v=$('#setNameInput').value.trim(); if(!v){ toast('Type a name'); return; } $('#setNameModal').classList.remove('open'); const cb=setNameCb; setNameCb=null; cb&&cb(v); });
+$('#setNameInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#setNameOk').click(); });
+$('#setSel').addEventListener('change',e=>switchSet(e.target.value));
+$('#btnNewSet').addEventListener('click',()=>{ addSet(false); toast(`${activeSet().name} started — same game, empty board. ${setsDB.sets.length-1} other set${setsDB.sets.length>2?'s':''} kept.`,4000); });
+const menu=$('#setMenu');
+$('#btnSetMenu').addEventListener('click',e=>{ e.stopPropagation(); menu.hidden=!menu.hidden; });
+document.addEventListener('click',e=>{ if(!menu.hidden && !e.target.closest('.setmenu')) menu.hidden=true; });
+$('#btnSetRename').addEventListener('click',()=>{ menu.hidden=true; askSetName('Rename this set',activeSet().name,v=>{ activeSet().name=v; saveSets(); refreshSetBar(); render(); }); });
+$('#btnSetDup').addEventListener('click',()=>{ menu.hidden=true; addSet(true); toast('Duplicated — this copy has the same names and checkmarks'); });
+$('#setShowName').addEventListener('change',e=>{ state.showSetName=e.target.checked; persist(); render(); });
+$('#btnSetDel').addEventListener('click',()=>{ menu.hidden=true; if(setsDB.sets.length<2) return;
+  const cur=activeSet(); askConfirm(`Delete “${cur.name}”?`,'This set’s names, checkmarks and player draw will be removed from this device. Your other sets stay. (Tip: “Save project” first to keep a copy.)',()=>{
+    const i=setsDB.sets.findIndex(x=>x.id===cur.id); setsDB.sets.splice(i,1); setsDB.active=setsDB.sets[Math.max(0,i-1)].id;
+    state=normalize(activeSet().state); activeSet().state=state; try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
+    saveSets(); initUI(); refreshSetBar(); render(); toast(`Deleted — now editing ${activeSet().name}`); }); });
+// keep the "x/30 taken" counts in the dropdown current
+const _renderStats=renderStats; renderStats=function(){ _renderStats(); clearTimeout(window._sbT); window._sbT=setTimeout(refreshSetBar,300); };
+refreshSetBar();
+
 /* ===================== RANDOM SPOT PICKER ===================== */
 let randBusy=false;
 function flashRow(i){ const row=$('#sq'+i); if(!row) return; row.scrollIntoView({block:'nearest',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),2500); }
@@ -2459,7 +2555,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.13.2';
+const APP_VERSION='2.14.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

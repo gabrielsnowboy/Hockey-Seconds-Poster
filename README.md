@@ -92,12 +92,13 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Keeping your work
 
 - The app saves your board and logos in the browser automatically.
-- Click **Save project** to keep a backup file (`.json`). It includes your names, settings and any logos you added yourself. Use **Open project** to load it on another computer or browser.
+- **Sets:** when a board fills up, click **＋ New set** at the top of the editor. You get an empty board for the same game, and the full set stays saved. Switch sets with the **Set** menu. The **⋯** button renames, duplicates or deletes a set. When you have more than one set, the poster's date line starts with the set name (for example "SET 2 · Sunday, December 6, 2026"). You can turn this off in the ⋯ menu.
+- Click **Save project** to keep a backup file (`.json`). It includes every set, your names, settings and any logos you added yourself. Use **Open project** to load it on another computer or browser. Opened sets are added next to the ones you already have, so nothing is overwritten.
 
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.13.2';` to a new number, for example `'v2.13.3'`.
+2. Open `sw.js` and change `const VERSION = 'v2.14.0';` to a new number, for example `'v2.14.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
