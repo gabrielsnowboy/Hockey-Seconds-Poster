@@ -323,6 +323,9 @@
   .sq>label input{margin:0;width:20px;height:20px}
   .sq>.ptag{grid-area:card;margin:0;padding:0}
   .paidkey{color:var(--muted);font-weight:600}
+  .progress .ptxt .profit{padding:0 8px;border-radius:999px}
+  .progress .ptxt .profit.pos{background:#e5f6ea;color:#137a37}
+  .progress .ptxt .profit.neg{background:#fdecea;color:#b3261e}
   @media (min-width:821px){
     .sq{grid-template-columns:42px 22px minmax(0,1fr) auto;grid-template-areas:"lbl chk name card";column-gap:5px}
     .sq>label input{width:18px;height:18px}
@@ -1729,13 +1732,22 @@ function focusSquare(i){
   const row=$('#sq'+i); row.scrollIntoView({block:'center',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),1200);
   row.querySelector('input[type=text]').focus({preventScroll:true});
 }
+/* profit = money collected (paid spots) minus the two prizes */
+function profitTag(collected, full){
+  const p1=Number(state.split)||0, p2=Number(state.lastGoal)||0, prizes=p1+p2;
+  const sm=v=>(v<0?'−':'')+money(Math.abs(v));
+  const pr=collected-prizes, fp=full-prizes;
+  const l1=(state.splitLabel||'Prize 1').trim()||'Prize 1', l2=(state.lastLabel||'Prize 2').trim()||'Prize 2';
+  const tip=`${money(collected)} paid − ${l1} ${money(p1)} − ${l2} ${money(p2)} = ${sm(pr)}\nIf every spot is sold and paid: ${sm(fp)}`;
+  return `<span class="profit ${pr<0?'neg':'pos'}" title="${tip.replace(/"/g,'&quot;')}">Profit: ${sm(pr)}</span>`;
+}
 function renderStats(){
   const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
   const price=Number(state.price)||0;
   const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
   const owe=taken-paid;
   $('#stats').innerHTML=`<div class="bar" title="Green = paid, yellow = not paid yet"><i class="p" style="width:${N?paid/N*100:0}%"></i><i class="u" style="width:${N?owe/N*100:0}%"></i></div>`+
-    `<div class="ptxt"><span>${taken} of ${N} taken</span><span class="paidkey">☑ = paid</span><span class="ok">✓ ${money(paid*price)} paid</span>${owe?`<span class="owe">${owe} not paid · ${money(owe*price)}</span>`:''}<span style="color:var(--muted);font-weight:600" title="Money if every spot is sold">Full: ${money(N*price)}</span></div>`+
+    `<div class="ptxt"><span>${taken} of ${N} taken</span><span class="paidkey">☑ = paid</span><span class="ok">✓ ${money(paid*price)} paid</span>${owe?`<span class="owe">${owe} not paid · ${money(owe*price)}</span>`:''}<span style="color:var(--muted);font-weight:600" title="Money if every spot is sold">Full: ${money(N*price)}</span>${profitTag(paid*price, N*price)}</div>`+
     (hidden?`<span class="pill" style="background:#fff3c4;border-color:#f0d58c" title="These names are kept and come back if you switch back to the bigger table">${hidden} name${hidden>1?'s':''} in spots ${N+1}–36 hidden</span>`:'');
 }
 $('#qaAdd').addEventListener('click',()=>{
@@ -2721,7 +2733,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.20.1';
+const APP_VERSION='2.21.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
