@@ -104,6 +104,9 @@
   .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:62vh;overflow:auto;padding:2px}
   .cardgrid canvas{width:100%;height:auto;border-radius:10px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);background:#fff}
   .cardgrid canvas:hover{outline:2px solid var(--focus)}
+  .mxopts{display:flex;flex-direction:column;gap:8px}
+  .mxopts>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mxopts .lbl-inline{min-width:110px}
   .colhead{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:4px}
   /* preview */
   .preview{position:sticky;top:72px;align-self:start;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -246,6 +249,7 @@
           </div>
           <div class="plbtns">
             <button class="btn" id="btnBoardExport" disabled>📋 Export full board</button>
+            <button class="btn" id="btnMatchup">🆚 Matchup poster</button>
             <span class="hint" id="boardHint"></span>
           </div>
           <div class="plimport" id="plImport" hidden>
@@ -406,6 +410,26 @@
       <button class="btn small" data-bfmt="jpg">Save JPG</button>
       <button class="btn small" data-bfmt="pdf">Save PDF</button>
       <button class="btn small" id="boardCopy">Copy</button>
+      <button class="btn small" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="matchupModal" role="dialog" aria-modal="true">
+  <div class="box" style="max-width:min(640px,100%);width:100%">
+    <h3>Gameday poster <span class="hint">(square 1080 × 1080)</span></h3>
+    <canvas id="matchupCanvas" width="1080" height="1080" style="width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.18)"></canvas>
+    <div class="mxopts">
+      <div><span class="lbl-inline">Layout</span><div class="seg" id="mxStyle"><button data-v="splash">Torn + splash</button><button data-v="diagonal">Diagonal</button><button data-v="corner">Corner split</button><button data-v="laurel">Laurel</button></div></div>
+      <div><span class="lbl-inline" id="mxT1">Team 1</span><div class="seg" data-side="side1"><button data-v="home">Home colours</button><button data-v="away">Away (white)</button></div></div>
+      <div><span class="lbl-inline" id="mxT2">Team 2</span><div class="seg" data-side="side2"><button data-v="home">Home colours</button><button data-v="away">Away (white)</button></div></div>
+      <label class="check" style="font-size:13px"><input type="checkbox" id="mxInfo" checked> Show game date &amp; time</label>
+    </div>
+    <div class="acts" style="flex-wrap:wrap">
+      <button class="btn small primary" id="mxShare" hidden>Share…</button>
+      <button class="btn small primary" data-mfmt="png">Save PNG</button>
+      <button class="btn small" data-mfmt="jpg">Save JPG</button>
+      <button class="btn small" id="mxCopy">Copy</button>
       <button class="btn small" data-close>Close</button>
     </div>
   </div>
@@ -2176,6 +2200,155 @@ $('#boardCopy').addEventListener('click',async()=>{ try{ await navigator.clipboa
 if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#boardShare').hidden=false; }catch(e){} }
 $('#boardShare').addEventListener('click',async()=>{ try{ await navigator.share({files:[new File([await boardBlob('png')],boardName('png'),{type:'image/png'})], text:`Player draw · ${teamFull(state.away)} vs ${teamFull(state.home)} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
+
+/* ===================== MATCHUP POSTER (18 rows) ===================== */
+// Home = the team's main colour (Bruins and Penguins wear black at home); away = white trimmed with the team colour.
+const HOME_OVERRIDE={BOS:['#111111','#FFB81C'], PIT:['#111111','#FCB514'], NSH:['#FFB81C','#041E42'], VGK:['#333F42','#B4975A']};
+const homeCols=a=>HOME_OVERRIDE[a]||[TEAM[a].c1,TEAM[a].c2];
+let mx={style:'splash', side1:'home', side2:'away', size:'square', info:true};
+try{ mx=Object.assign(mx,JSON.parse(localStorage.getItem('hsp.matchup')||'{}')); }catch(e){}
+mx.size='square';
+const MX_SIZES={square:[1080,1080]};   // gameday posters are always square
+function tornEdge(W,H,seed){ // points from top to bottom along a jagged diagonal
+  const r=rng(seed), pts=[], land=W>H*1.3, x0=W*(land?0.56:0.62), x1=W*(land?0.44:0.38), n=60;
+  for(let i=0;i<=n;i++){ const t=i/n, y=-10+t*(H+20); const j=(r()-.5)*W*0.035+(i%3===0?(r()-.5)*W*0.03:0); pts.push([x0+(x1-x0)*t+j,y]); }
+  return pts;
+}
+function fillSide(x,pts,W,H,left){ x.beginPath(); if(left){ x.moveTo(-10,-10); pts.forEach(p=>x.lineTo(...p)); x.lineTo(-10,H+10); }
+  else { x.moveTo(W+10,-10); pts.forEach(p=>x.lineTo(...p)); x.lineTo(W+10,H+10); } x.closePath(); }
+function inkSplat(x,cx,cy,R,seed){ const r=rng(seed);
+  x.fillStyle='#0d0d0d'; x.beginPath(); const n=26;
+  for(let i=0;i<=n;i++){ const a=i/n*Math.PI*2, rr=R*(0.78+r()*0.32)*(i%4===0?1.18:1); const px=cx+Math.cos(a)*rr, py=cy+Math.sin(a)*rr*0.9; i?x.lineTo(px,py):x.moveTo(px,py); }
+  x.closePath(); x.fill();
+  for(let i=0;i<16;i++){ const a=r()*Math.PI*2, d=R*(1.05+r()*0.55), s=R*(0.03+r()*0.09); x.beginPath(); x.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d*0.9,s,0,Math.PI*2); x.fill(); }
+  for(let i=0;i<7;i++){ const a=r()*Math.PI*2, d=R*(0.9+r()*0.25), L=R*(0.25+r()*0.35), w=R*0.06; x.save(); x.translate(cx+Math.cos(a)*d,cy+Math.sin(a)*d*0.9); x.rotate(a); x.beginPath(); x.ellipse(L/2,0,L/2,w,0,0,Math.PI*2); x.fill(); x.restore(); }
+}
+function drawMatchup(cv){
+  const st=mx.style||'splash';
+  if(st==='diagonal') return drawMxDiagonal(cv);
+  if(st==='corner') return drawMxCorner(cv);
+  if(st==='laurel') return drawMxLaurel(cv);
+  return drawMxSplash(cv);
+}
+const mxBg=(team,mode)=> mode==='home' ? homeCols(team) : ['#ffffff',homeCols(team)[0]];
+function mxLogo(x,team,cx,cy,s,bg){
+  if(lum(bg)<0.6 && lum(homeCols(team)[0])<0.35){ const g=x.createRadialGradient(cx,cy,0,cx,cy,s*0.62); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(cx-s,cy-s,s*2,s*2); }
+  x.save(); x.shadowColor='rgba(0,0,0,.25)'; x.shadowBlur=s*0.04; x.shadowOffsetY=s*0.015; drawLogo(x,team,cx,cy,s,s*0.85); x.restore();
+}
+function mxDate(x,W,H,dark){
+  if(!mx.info) return; const t=fmtDateShort(state.date,state.time); if(!t) return;
+  const land=W>H*1.3, base=land?H:W; x.font=`800 ${Math.round(base*0.036)}px ${OS}`; const tw=x.measureText(t).width, ph=base*0.07, py=H*(land?0.92:0.93);
+  x.fillStyle= dark ? 'rgba(13,13,13,.85)' : 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(W/2-tw/2-ph*0.5,py-ph/2,tw+ph,ph,ph/2); x.fill();
+  x.fillStyle= dark ? '#fff' : '#111'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,W/2,py+1);
+}
+function mxRegion(x,poly){ x.beginPath(); poly.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); }
+function mxPaint(x,poly,bg,W,H,light){ x.save(); mxRegion(x,poly); x.clip(); x.fillStyle=bg; x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,`rgba(255,255,255,${light?0.08:0.1})`); g.addColorStop(1,'rgba(0,0,0,.12)'); x.fillStyle=g; x.fillRect(0,0,W,H); x.restore(); }
+/* Layout 2 — clean diagonal with faint oversized logo watermarks */
+function drawMxDiagonal(cv){
+  const [W,H]=MX_SIZES[mx.size]||MX_SIZES.square; cv.width=W; cv.height=H; const x=cv.getContext('2d'), A=state.away, B=state.home, land=W>H*1.3;
+  const [bg1]=mxBg(A,mx.side1), [bg2]=mxBg(B,mx.side2);
+  const L=[[-1,-1],[W*0.6,-1],[W*0.4,H+1],[-1,H+1]], R=[[W*0.6,-1],[W+1,-1],[W+1,H+1],[W*0.4,H+1]];
+  for(const [poly,bg,team,wx,wy] of [[L,bg1,A,W*0.18,H*0.2],[R,bg2,B,W*0.86,H*0.82]]){
+    mxPaint(x,poly,bg,W,H,lum(bg)>0.6);
+    x.save(); mxRegion(x,poly); x.clip();
+    // concentric rings + giant faint logo, like an arena graphic
+    x.strokeStyle= lum(bg)>0.6 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.07)'; x.lineWidth=Math.max(2,W*0.003);
+    for(let k=1;k<=7;k++){ x.beginPath(); x.ellipse(wx,wy,W*0.12*k,H*0.09*k*(land?1.6:1),0,0,Math.PI*2); x.stroke(); }
+    x.globalAlpha= lum(bg)>0.6 ? 0.05 : 0.08; drawLogo(x,team,wx,wy,W*0.9,H*0.75); x.restore();
+  }
+  const ls= land? H*0.62 : W*0.36, c1=[W*(land?0.25:0.25),H*0.47], c2=[W*(land?0.75:0.74),H*0.47];
+  if(!land && H>W*1.4){ c1[0]=W*0.5; c1[1]=H*0.3; c2[0]=W*0.5; c2[1]=H*0.7; }
+  mxLogo(x,A,...c1,ls,bg1); mxLogo(x,B,...c2,ls,bg2);
+  mxDate(x,W,H,true);
+}
+/* Layout 3 — corner-to-corner split, logos in opposite corners */
+function drawMxCorner(cv){
+  const [W,H]=MX_SIZES[mx.size]||MX_SIZES.square; cv.width=W; cv.height=H; const x=cv.getContext('2d'), A=state.away, B=state.home, land=W>H*1.3;
+  const [bg1]=mxBg(A,mx.side1), [bg2]=mxBg(B,mx.side2);
+  const T=[[-1,-1],[W+1,-1],[-1,H+1]], Bt=[[W+1,-1],[W+1,H+1],[-1,H+1]];
+  mxPaint(x,T,bg1,W,H,lum(bg1)>0.6); mxPaint(x,Bt,bg2,W,H,lum(bg2)>0.6);
+  if(lum(bg1)>0.85 && lum(bg2)>0.85){ x.strokeStyle='#ddd'; x.lineWidth=W*0.004; x.beginPath(); x.moveTo(W,0); x.lineTo(0,H); x.stroke(); }
+  const ls= land? H*0.55 : W*0.44;
+  const p1= land? [W*0.24,H*0.36] : [W*0.3,H*0.28], p2= land? [W*0.76,H*0.64] : [W*0.7,H*0.72];
+  mxLogo(x,A,...p1,ls,bg1); mxLogo(x,B,...p2,ls,bg2);
+  mxDate(x,W,H,true);
+}
+/* Layout 4 — white background, logos either side, VS in a laurel wreath */
+function laurel(x,cx,cy,r,col){
+  x.fillStyle=col; x.strokeStyle=col;
+  for(const side of [-1,1]){
+    x.lineWidth=r*0.03; x.beginPath(); x.arc(cx,cy,r,side<0?Math.PI*0.62:Math.PI*0.38,side<0?Math.PI*1.38:Math.PI*-0.38,side>0); x.stroke();
+    for(let i=0;i<11;i++){ const a=(side<0? Math.PI*0.62 + i*(Math.PI*0.76/10) : Math.PI*0.38 - i*(Math.PI*0.76/10));
+      const px=cx+Math.cos(a)*r, py=cy+Math.sin(a)*r, tang=a+(side<0?Math.PI/2:-Math.PI/2);
+      for(const off of [-0.55,0.55]){ x.save(); x.translate(px,py); x.rotate(tang+off*side); x.beginPath(); x.ellipse(r*0.11,0,r*0.11,r*0.04,0,0,Math.PI*2); x.fill(); x.restore(); } } }
+  x.beginPath(); x.arc(cx,cy+r*1.02,r*0.045,0,Math.PI*2); x.fill();
+}
+function drawMxLaurel(cv){
+  const [W,H]=MX_SIZES[mx.size]||MX_SIZES.square; cv.width=W; cv.height=H; const x=cv.getContext('2d'), A=state.away, B=state.home, land=W>H*1.3, tall=H>W*1.4;
+  x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
+  // thin team-colour bands at top and bottom (home or away colour as chosen)
+  const c1=mx.side1==='home'?homeCols(A)[0]:'#e9e9ec', c2=mx.side2==='home'?homeCols(B)[0]:'#e9e9ec', band=(land?H:W)*0.022;
+  x.fillStyle=c1; x.fillRect(0,0,W/2,band); x.fillRect(0,H-band,W/2,band); x.fillStyle=c2; x.fillRect(W/2,0,W/2,band); x.fillRect(W/2,H-band,W/2,band);
+  const sq=!land&&!tall, r=(land?H:W)*(tall?0.17:sq?0.105:0.12), ls=(land?H*0.62:W*(tall?0.72:sq?0.29:0.34));
+  const yRow= sq? H*0.5 : H*0.47;
+  const p1= tall? [W/2,H*0.25] : [W*(sq?0.19:0.2),yRow], p2= tall? [W/2,H*0.75] : [W*(sq?0.81:0.8),yRow], v= tall? [W/2,H*0.5] : [W/2,yRow];
+  if(sq){ // square: GAME DAY heading and team names fill the space
+    x.fillStyle='#111'; x.textAlign='center'; x.textBaseline='middle'; x.font=`900 ${W*0.1}px ${OS}`; x.fillText('GAME DAY',W/2,H*0.2);
+    x.fillStyle='#666'; x.font=`700 ${W*0.03}px ${OS}`; x.fillText('HOCKEY NIGHT',W/2,H*0.285);
+    for(const [team,px] of [[A,p1[0]],[B,p2[0]]]){ const nm=TEAM[team].name.toUpperCase(); let fs=W*0.036; x.font=`800 ${fs}px ${OS}`;
+      while(x.measureText(nm).width>W*0.32 && fs>14){ fs--; x.font=`800 ${fs}px ${OS}`; } x.fillStyle=homeCols(team)[0]; if(lum(x.fillStyle)>0.75) x.fillStyle='#333'; x.fillText(nm,px,H*0.69); } }
+  mxLogo(x,A,...p1,ls,'#ffffff'); mxLogo(x,B,...p2,ls,'#ffffff');
+  laurel(x,...v,r,'#222');
+  x.fillStyle='#222'; x.textAlign='center'; x.textBaseline='middle'; x.font=`800 ${r*0.62}px ${OS}`; x.fillText('vs',v[0],v[1]-r*0.03);
+  mxDate(x,W,H,true);
+}
+function drawMxSplash(cv){
+  const [W,H]=MX_SIZES[mx.size]||MX_SIZES.square; cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const A=state.away, B=state.home, land=W>H*1.3, pts=tornEdge(W,H,7);
+  const sideBg=(team,mode)=> mode==='home' ? homeCols(team) : ['#ffffff',homeCols(team)[0]];
+  const [bg1,ac1]=sideBg(A,mx.side1), [bg2,ac2]=sideBg(B,mx.side2);
+  // backgrounds with soft lighting
+  for(const [left,bg] of [[true,bg1],[false,bg2]]){ x.save(); fillSide(x,pts,W,H,left); x.clip(); x.fillStyle=bg; x.fillRect(0,0,W,H);
+    const g=x.createRadialGradient(left?W*0.2:W*0.8,left?H*0.25:H*0.75,W*0.05,left?W*0.2:W*0.8,left?H*0.25:H*0.75,W*0.9);
+    g.addColorStop(0,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(0,0,0,.18)'); x.fillStyle=g; x.fillRect(0,0,W,H); x.restore(); }
+  // torn-paper edge: thin accent strip of the white side's trim colour
+  x.save(); x.lineJoin='round'; x.strokeStyle= mx.side2==='away' ? ac2 : (mx.side1==='away'? ac1 : '#ffffff'); x.lineWidth=W*0.012; x.globalAlpha=.9;
+  x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.stroke(); x.restore();
+  // logos
+  const L= land ? {s:H*0.62, p1:[W*0.2,H*0.42], p2:[W*0.8,H*0.58]} : {s:W*0.4, p1:[W*0.25,H*(H>W*1.4?0.24:0.25)], p2:[W*0.75,H*(H>W*1.4?0.76:0.75)]};
+  for(const [team,pos,bg] of [[A,L.p1,bg1],[B,L.p2,bg2]]){
+    if(lum(bg)<0.6 && lum(homeCols(team)[0])<0.35){ const g=x.createRadialGradient(...pos,0,...pos,L.s*0.62); g.addColorStop(0,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(pos[0]-L.s,pos[1]-L.s,L.s*2,L.s*2); }
+    x.save(); x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=L.s*0.05; x.shadowOffsetY=L.s*0.02; drawLogo(x,team,pos[0],pos[1],L.s,L.s*0.85); x.restore();
+  }
+  // VS splash
+  const R= land? H*0.2 : W*0.15; inkSplat(x,W/2,H/2,R,11);
+  x.save(); x.translate(W/2,H/2); x.rotate(-0.08); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
+  x.font=`italic 900 ${R*0.95}px ${OS}`; x.fillText('VS',0,R*0.04); x.restore();
+  // game info
+  if(mx.info){ const t=fmtDateShort(state.date,state.time); if(t){ x.font=`800 ${Math.round((land?H:W)*0.036)}px ${OS}`; const tw=x.measureText(t).width, ph=(land?H:W)*0.07, py= land? H*0.92 : (H>W*1.4? H*0.93 : H*0.92);
+      x.fillStyle='rgba(13,13,13,.85)'; x.beginPath(); x.roundRect(W/2-tw/2-ph*0.5,py-ph/2,tw+ph,ph,ph/2); x.fill(); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,W/2,py+1); } }
+}
+function logoReady(abbr){ return new Promise(res=>{ let n=0; const t=()=>{ if(logoFor(abbr) || ++n>40) return res(); setTimeout(t,50); }; t(); }); }
+async function updateMx(){
+  document.querySelectorAll('#matchupModal .seg[data-side]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mx[sg.dataset.side])));
+  $('#mxStyle').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(mx.style||'splash')));
+  $('#mxInfo').checked=mx.info; $('#mxT1').textContent=TEAM[state.away].name; $('#mxT2').textContent=TEAM[state.home].name;
+  try{ localStorage.setItem('hsp.matchup',JSON.stringify(mx)); }catch(e){}
+  await Promise.all([logoReady(state.away),logoReady(state.home)]);
+  drawMatchup($('#matchupCanvas'));
+}
+document.querySelectorAll('#matchupModal .seg[data-side] button').forEach(b=>b.addEventListener('click',()=>{ mx[b.parentElement.dataset.side]=b.dataset.v; updateMx(); }));
+$('#mxStyle').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ mx.style=b.dataset.v; updateMx(); }));
+$('#mxInfo').addEventListener('change',()=>{ mx.info=$('#mxInfo').checked; updateMx(); });
+$('#btnMatchup').addEventListener('click',()=>{ $('#matchupModal').classList.add('open'); updateMx(); });
+const mxName=ext=>`gameday-${state.away}-vs-${state.home}-${mx.style||'splash'}.${ext}`.toLowerCase();
+document.querySelectorAll('[data-mfmt]').forEach(b=>b.addEventListener('click',async()=>{ const f=b.dataset.mfmt, cv=$('#matchupCanvas');
+  saveBlob(await canvasBlob(cv,f==='jpg'?'image/jpeg':'image/png',0.93),mxName(f)); }));
+$('#mxCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':await canvasBlob($('#matchupCanvas'),'image/png')})]); toast('Matchup poster copied'); }catch(e){ toast('Copying images isn’t allowed here — use Save'); } });
+if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#mxShare').hidden=false; }catch(e){} }
+$('#mxShare').addEventListener('click',async()=>{ try{ await navigator.share({files:[new File([await canvasBlob($('#matchupCanvas'),'image/png')],mxName('png'),{type:'image/png'})], text:`${teamFull(state.away)} vs ${teamFull(state.home)} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
+
 /* ===================== RANDOM SPOT PICKER ===================== */
 let randBusy=false;
 function flashRow(i){ const row=$('#sq'+i); if(!row) return; row.scrollIntoView({block:'nearest',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),2500); }
@@ -2232,7 +2405,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.8.0';
+const APP_VERSION='2.10.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
