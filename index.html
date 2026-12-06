@@ -16,7 +16,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="SecondSpots — hockey seconds fundraiser posters">
 <meta property="og:description" content="Posters for hockey seconds pools and player pools — names, paid checkmarks, NHL matchups and player draws, ready to post.">
-<meta property="og:image" content="og-image.jpg">
+<meta property="og:image" content="https://gabrielsnowboy.github.io/SecondSpots/og-image.jpg">
+<meta property="og:url" content="https://gabrielsnowboy.github.io/SecondSpots/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2934,7 +2935,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.29.1';
+const APP_VERSION='2.29.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

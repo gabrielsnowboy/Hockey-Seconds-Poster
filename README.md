@@ -2,8 +2,8 @@
 
 SecondSpots makes posters for **hockey seconds pools** and **hockey player pools** in your browser:
 
-- **Seconds pool** — people buy seconds of the game clock (15 rows, 30 rows or 30 reverse); a goal scored in your second wins
-- **Player pool** — people buy numbers 1–36 (18 rows), each drawn a random player from the two teams; your player scoring wins
+- **Seconds pool** — people buy seconds of the game clock (15 rows, 30 rows, 30 reverse, 30 list or 30 reverse list); a goal scored in your second wins
+- **Player pool** — people buy numbers 1–36 (18 rows) or 1–38 (19 rows with goalie), each drawn a random player from the two teams; your player scoring wins
 
 - Add names and tick who has paid ✓
 - 📋 Copy open spots — every free number in one line (1-2-3-7-8…) to paste into a post
@@ -32,38 +32,15 @@ Everything you enter stays on your own device. Nothing is uploaded anywhere.
 
 ---
 
-## Put it on GitHub Pages (about 5 minutes)
+## Open the app
 
-1. Sign in at **github.com** and click **+ → New repository**.
-   - Name it something like `secondspots`.
-   - Set it to **Public** (free GitHub Pages needs a public repository).
-   - Click **Create repository**.
-2. On the new repository page, click **uploading an existing file**.
-3. Unzip `secondspots-site.zip` on your computer, open the folder, and drag **everything inside it** into the GitHub page:
-   `index.html`, `sw.js`, `manifest.webmanifest`, `og-image.jpg`, `README.md`, `.nojekyll` and the `icons` folder.
-   (On a Mac, press ⌘ + Shift + . in Finder to see the hidden `.nojekyll` file. The app works without it if you skip it.)
-4. Click **Commit changes**.
-5. Go to **Settings → Pages**. Under **Build and deployment**, set
-   **Source: Deploy from a branch**, **Branch: main**, **Folder: / (root)**, then click **Save**.
-6. Wait a minute or two, then refresh the page. GitHub shows your link, for example:
-   `https://YOUR-USERNAME.github.io/secondspots/`
+**https://gabrielsnowboy.github.io/SecondSpots/**
 
-### Optional: nicer link previews on Facebook
-Open `index.html` on GitHub (pencil icon ✏️ to edit), find this line:
-
-```html
-<meta property="og:image" content="og-image.jpg">
-```
-
-and change it to your full address, for example:
-
-```html
-<meta property="og:image" content="https://YOUR-USERNAME.github.io/secondspots/og-image.jpg">
-```
+On a phone, open the link in Chrome or Safari and choose **Install app** / **Add to Home Screen** to use it like a regular app.
 
 ---
 
-## Player draw (18-row table)
+## Player draw (Players tables)
 
 Players are drawn automatically as soon as you pick the teams and game date: each number on the **Players** tables (18 rows, or 19 rows with goalie) gets a random player, 18 from each selected team (skaters only on 18 rows; the **19 rows with goalie** table draws 19 per team with each team's goalies always included). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in five layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) and Arena (centre ice under the arena lights, golden lightning VS and team name plates) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing the teams or the game date redraws the players automatically (buyers and Paid ticks stay); swapping sides keeps the draw. To get a new random lineup for the same game, press **🔄 Refresh players** under **Game & teams**.
 
@@ -71,12 +48,12 @@ Players are drawn automatically as soon as you pick the teams and game date: eac
 
 Rosters come from NHL.com's free public endpoint `https://api-web.nhle.com/v1/roster/{TEAM}/current`. All 32 rosters (as of Dec 5, 2026) are built into the app and included as `rosters.json`, so the player draw works right away. NHL.com doesn't let web pages read the endpoint directly, so to keep up with trades and call-ups a small GitHub Action downloads all 32 rosters every night and updates `rosters.json`.
 
-Set it up once:
+If the nightly update isn't set up yet, do this once:
 
-1. Upload the `scripts` folder (with `fetch-rosters.mjs`) like the other files.
+1. Upload the `scripts` folder (with `fetch-rosters.mjs` and `fetch-logos.mjs`) like the other files.
 2. The workflow file lives in a hidden folder, which drag-and-drop often skips. In your repository click **Add file → Create new file**, type the name `.github/workflows/rosters.yml`, paste in the contents of that file from the zip, and click **Commit changes**.
 3. Go to **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**, and click **Save**.
-4. Open the **Actions** tab, pick **Update NHL rosters**, and click **Run workflow** once. After about a minute `rosters.json` appears, and from then on it refreshes every night.
+4. Open the **Actions** tab, pick **Update NHL rosters and logos**, and click **Run workflow** once. After about a minute `rosters.json` (and the `logos` folder) appear, and from then on they refresh every night.
 
 If rosters can't be loaded (for example in the claude.ai preview), the app shows **Open roster ↗** and **Import file…** buttons: open the NHL link, save the page as a `.json` file, and import it.
 
@@ -110,8 +87,8 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 
 ## Updating the app later
 
-1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.29.1';` to a new number, for example `'v2.29.2'`.
+1. Upload the new files to the repository (they replace the old ones). Usually that's `index.html`, `sw.js` and `README.md`.
+2. Open `sw.js` and change `const VERSION = 'v2.29.2';` to a new number, for example `'v2.29.3'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos
