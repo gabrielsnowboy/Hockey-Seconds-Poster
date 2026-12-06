@@ -260,6 +260,7 @@
         <div class="hint">Quick add drops the name into the next open spot(s), or random open spots with 🎲 ticked. You can also click a name on the poster preview to tick or untick it.</div>
         <div class="sqlist" id="sqlist"></div>
         <div class="line" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small primary" id="btnOpenSpots">📋 Copy open spots</button>
           <button class="btn small" id="btnCopyBoard" hidden></button>
           <button class="btn small" id="btnAllPaid">Tick all named spots</button>
           <button class="btn small" id="btnClear">New blank sheet…</button>
@@ -438,6 +439,15 @@
   </div>
 </div>
 
+<div class="modal" id="openModal" role="dialog" aria-modal="true">
+  <div class="box" style="max-width:min(560px,100%);width:100%">
+    <h3 id="openTitle">Open spots</h3>
+    <textarea id="openText" rows="4" style="font-size:16px;line-height:1.5" aria-label="Open spots text"></textarea>
+    <label class="check" style="font-size:13px"><input type="checkbox" id="openHeader"> Start with “Open spots:”</label>
+    <div class="acts"><button class="btn small primary" id="openCopy">Copy</button><button class="btn small" id="openShare" hidden>Share…</button><button class="btn small" data-close>Close</button></div>
+  </div>
+</div>
+
 <div class="modal" id="confirmModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3 id="confirmTitle">Are you sure?</h3>
@@ -585,10 +595,19 @@ const EMPTY_SQUARES = (n=30) => Array.from({length:n},()=>({name:'',paid:false})
 const FORMATS = {
   15:{rows:15, cols:2, spots:30, numbered:false, defSecs:2, label:'15 rows', desc:'30 spots · 2 seconds each · two columns'},
   18:{rows:18, cols:2, spots:36, numbered:true,  label:'18 rows', desc:'36 numbered spots (1–36) · two columns'},
+  31:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, reverse:true, label:'30 reverse', desc:'59 spots · each second paired with its reverse on the clock (:01/:59) · :00/:30 and :30/:00 are one spot · two columns'},
   30:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, label:'30 rows', desc:'60 spots · 1 second each (:00 – :59) · two columns'},
 };
 const fmt = () => FORMATS[state.tableRows] || FORMATS[15];
-const spotLabel = i => { const F=fmt(); return F.numbered ? String(i+1) : F.spots===60 ? `:${pad2(i)}` : `${pad2(2*i+1)}/${pad2((2*i+2)%60)}`; };
+const revSec = i => i===0?30 : i===30?0 : 60-i;
+/* On the reverse sheet :00/:30 and :30/:00 are the same pair of seconds, so those two rows always hold the same buyer. */
+const pairOf = i => fmt().reverse ? (i===0?30 : i===30?0 : null) : null;
+function mirrorPair(i){ const j=pairOf(i); if(j==null) return; state.squares[j]={...state.squares[i]}; if(typeof syncSquareRow==='function') syncSquareRow(j); }
+function fixPairs(){ if(!fmt().reverse) return; const a=state.squares[0], b=state.squares[30]; if(!a||!b) return;
+  if(a.name.trim() && !b.name.trim()) state.squares[30]={...a}; else if(b.name.trim() && !a.name.trim()) state.squares[0]={...b};
+  else if(a.name.trim() && (a.name!==b.name || a.paid!==b.paid)) state.squares[30]={...a}; }
+const sellable = i => !(fmt().reverse && i===30);   // the :30/:00 row is the same spot as :00/:30   // :01↔:59 … :29↔:31, and :00↔:30 as on the reverse sheet
+const spotLabel = i => { const F=fmt(); return F.numbered ? String(i+1) : F.reverse ? `:${pad2(i)}/:${pad2(revSec(i))}` : F.spots===60 ? `:${pad2(i)}` : `${pad2(2*i+1)}/${pad2((2*i+2)%60)}`; };
 const visibleSpots = () => state.squares.slice(0, fmt().spots);
 function defaultSquares(){
   const s = EMPTY_SQUARES(30);
@@ -1341,7 +1360,7 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   // Cleaner style for tall tables (18 and 30 rows): hairline rules, zebra rows, tinted second columns,
   // a stronger rule every 5 rows and a clear split down the middle.
   const F=fmt(), R=F.rows;
-  const f=[0.415,0.085,0.085,0.415]; const cw=f.map(v=>v*tw); const xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
+  const f= F.reverse ? [0.355,0.145,0.145,0.355] : [0.415,0.085,0.085,0.415]; const cw=f.map(v=>v*tw); const xs=[tx]; cw.forEach(w=>xs.push(xs[xs.length-1]+w));
   const tH=rh*R, [r0,g0,b0]=hexRgb(th.table), tc=a=>`rgba(${r0},${g0},${b0},${a})`;
   const dark=`rgb(${Math.round(r0*0.45)},${Math.round(g0*0.45)},${Math.round(b0*0.45)})`;
   const cellOf = i => i<R ? {r:i,name:0,num:1} : {r:i-R,name:3,num:2};
@@ -1357,14 +1376,16 @@ function drawDenseTable(ctx,tx,ty,tw,rh,th,opts){
   for(let r=1;r<R;r++) hline(r,0.22,0.9*u);
   vline(xs[1],0.3,0.9*u); vline(xs[2],0.3,0.9*u); vline(xs[3],0.3,0.9*u);
   const pad=Math.min(rh*0.22,cw[0]*0.04), cs=Math.min(rh*0.64,cw[0]*0.13);
-  const cap=opts.plain?64:44; ctx.font=`800 100px ${TBLF}`; const lab=Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
+  const cap=opts.plain?64:44; ctx.font=`800 100px ${TBLF}`; const lab= F.reverse ? (()=>{ const w1=ctx.measureText(':00').width; ctx.font=`600 100px ${TBLF}`; const w2=ctx.measureText('/:30').width*0.62; return Math.min(rh*0.6,cap,cw[1]*0.86/(w1+w2)*100); })() : Math.min(rh*0.6,cap,cw[1]*0.8/ctx.measureText(':00').width*100);
   const nameBase=sharedNameSize(ctx,[...Array(F.spots).keys()],cw[0],pad,cs,Math.min(rh*0.64,cap),Math.max(9,rh*0.3));
   for(let i=0;i<F.spots;i++){
     const c=cellOf(i), y=ty+c.r*rh, my=y+rh/2;
     const qq=state.squares[i], paidCell=qq.paid && qq.name.trim();
     if(paidCell){ const ins=[u*0.5,u*0.5]; ctx.fillStyle=th.check; ctx.fillRect(xs[c.num]+ins[0],y+u*0.5,cw[c.num]-ins[0]-ins[1],rh-u); }
     ctx.fillStyle=paidCell?'#ffffff':dark; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`800 ${lab}px ${TBLF}`;
-    ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+u);
+    if(F.reverse){ const a=`:${pad2(i)}`, b=`/:${pad2(revSec(i))}`, small=lab*0.62; ctx.font=`800 ${lab}px ${TBLF}`; const wa=ctx.measureText(a).width; ctx.font=`600 ${small}px ${TBLF}`; const wb=ctx.measureText(b).width;
+      const x0=xs[c.num]+cw[c.num]/2-(wa+wb)/2; ctx.textAlign='left'; ctx.font=`800 ${lab}px ${TBLF}`; ctx.fillText(a,x0,my+u); ctx.font=`600 ${small}px ${TBLF}`; ctx.fillText(b,x0+wa,my+u+lab*0.12); ctx.textAlign='center'; }
+    else ctx.fillText(spotLabel(i),xs[c.num]+cw[c.num]/2,my+u);
     hits.push({i,x:xs[c.name],y,w:cw[c.name],h:rh}); hits.push({i,x:xs[c.num],y,w:cw[c.num],h:rh,num:true});
     const q=state.squares[i]; if(!q.name.trim()) continue;
     const x=xs[c.name], w=cw[c.name];
@@ -1430,7 +1451,7 @@ function drawPoster(ctx,W,H,opts={}){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(state.decorations && th.deco!=='none') drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
-  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,30:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40}[state.tableRows]||60;
+  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,30:25,31:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40,31:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
   const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?(isCompact()?58:84)*kk:20*kk;
@@ -1490,7 +1511,7 @@ cv.addEventListener('mousemove',e=>{ cv.style.cursor=hitAt(e)?'pointer':'default
 cv.addEventListener('click',e=>{
   const h=hitAt(e); if(!h) return;
   const q=state.squares[h.i];
-  if(q.name.trim() && !h.num){ q.paid=!q.paid; if(!q.paid) onUnpaid(h.i); syncSquareRow(h.i); persist(); scheduleRender(); toast(`${q.name.trim()} (${spotLabel(h.i)}) ${q.paid?'marked paid ✓':'unmarked'}`); }
+  if(q.name.trim() && !h.num){ q.paid=!q.paid; mirrorPair(h.i); if(!q.paid) onUnpaid(h.i); syncSquareRow(h.i); persist(); scheduleRender(); toast(`${q.name.trim()} (${spotLabel(h.i)}) ${q.paid?'marked paid ✓':'unmarked'}`); }
   else { focusSquare(h.i); }
 });
 function realLabel(i){ const n=2*i+1; return `${pad2(n)}/${pad2((n+1)%60)}`; }
@@ -1508,10 +1529,10 @@ function buildSquares(){
     row.innerHTML=`<div class="lbl">${spotLabel(i)}</div><input type="text" placeholder="Open spot" aria-label="Name for spot ${spotLabel(i)}"><label><input type="checkbox" aria-label="Paid ${spotLabel(i)}"> Paid</label>`;
     const [inp,chk]=row.querySelectorAll('input');
     inp.value=state.squares[i].name; chk.checked=state.squares[i].paid;
-    inp.addEventListener('input',()=>{ setTimeout(()=>updateRowCard(i),0); state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } persist(); scheduleRender(); });
+    inp.addEventListener('input',()=>{ setTimeout(()=>updateRowCard(i),0); state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } mirrorPair(i); persist(); scheduleRender(); });
     inp.addEventListener('focus',()=>{ highlight=i; scheduleRender(); });
     inp.addEventListener('blur',()=>{ highlight=null; scheduleRender(); });
-    chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } const wasPaid=state.squares[i].paid; state.squares[i].paid=chk.checked; if(wasPaid && !chk.checked) onUnpaid(i); persist(); scheduleRender(); });
+    chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } const wasPaid=state.squares[i].paid; state.squares[i].paid=chk.checked; mirrorPair(i); if(wasPaid && !chk.checked) onUnpaid(i); persist(); scheduleRender(); });
     if(F.rows===18){ const t=document.createElement('div'); t.className='ptag'; t.innerHTML='<button class="btn small cardbtn" type="button">🏒 Show card</button>';
       t.querySelector('button').addEventListener('click',()=>openCard(i)); row.appendChild(t); }
     sqlist.appendChild(row);
@@ -1530,9 +1551,9 @@ function focusSquare(i){
   row.querySelector('input[type=text]').focus({preventScroll:true});
 }
 function renderStats(){
-  const N=fmt().spots, sq=visibleSpots(); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
+  const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
   const price=Number(state.price)||0;
-  const hidden=state.squares.slice(N).filter(q=>q.name.trim()).length;
+  const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
   $('#stats').innerHTML=`<span class="pill">${taken} / ${N} spots taken</span><span class="pill">${N-taken} open</span>`+
     `<span class="pill ok">✓ ${paid} paid · ${money(paid*price)}</span><span class="pill">Owing: ${money((taken-paid)*price)}</span><span class="pill">Full board: ${money(N*price)}</span>`+
     (hidden?`<span class="pill" style="background:#fff3c4;border-color:#f0d58c" title="These names are kept and come back if you switch to the 18-row table">${hidden} name${hidden>1?'s':''} in spots ${N+1}–36 hidden</span>`:'');
@@ -1540,10 +1561,10 @@ function renderStats(){
 $('#qaAdd').addEventListener('click',()=>{
   const name=$('#qaName').value.trim(); let n=Math.max(1,Math.min(MAX_SPOTS,parseInt($('#qaCount').value)||1)); const paid=$('#qaPaid').checked;
   if(!name){ toast('Type a name first'); $('#qaName').focus(); return; }
-  const open=[]; visibleSpots().forEach((q,i)=>{ if(!q.name.trim()) open.push(i); });
+  const open=[]; visibleSpots().forEach((q,i)=>{ if(!q.name.trim() && sellable(i)) open.push(i); });
   if(!open.length){ toast('The board is full — no open spots left'); return; }
   const pool=open.slice(); if($('#qaRandom').checked){ for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; } }
-  const use=pool.slice(0,n).sort((a,b)=>a-b); use.forEach(i=>{ state.squares[i]={name,paid}; syncSquareRow(i); });
+  const use=pool.slice(0,n).sort((a,b)=>a-b); use.forEach(i=>{ state.squares[i]={name,paid}; syncSquareRow(i); mirrorPair(i); });
   persist(); scheduleRender();
   toast(`${name} → ${use.map(spotLabel).join(', ')}${use.length<n?` (only ${use.length} spot${use.length>1?'s':''} left)`:''}`,3500);
   $('#qaName').value=''; $('#qaCount').value=1; $('#qaName').focus();
@@ -1791,7 +1812,7 @@ function bindFields(){
 /* ===================== SIZE / SCALE ===================== */
 function buildRowsSeg(){
   const seg=$('#segRows');
-  seg.innerHTML=Object.entries(FORMATS).map(([k,f])=>`<button data-rows="${k}" aria-pressed="${String(state.tableRows)===k}" title="${f.desc}">${f.label}</button>`).join('');
+  seg.innerHTML=[15,18,30,31].map(k=>[String(k),FORMATS[k]]).map(([k,f])=>`<button data-rows="${k}" aria-pressed="${String(state.tableRows)===k}" title="${f.desc}">${f.label}</button>`).join('');
   seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTableRows(Number(b.dataset.rows))));
   updateRowsSeg();
 }
@@ -1803,8 +1824,11 @@ function updateRowsSeg(){
 /* 15 rows (2-second spots) and 30 rows (1-second spots) cover the same 60 seconds:
    spot 01/02 on 15 rows = :01 and :02 on 30 rows; 59/00 = :59 and :00. */
 const boardHasNames = n => (state.boards[n]||[]).some(q=>q.name.trim());
+const secKind = n => n===15 ? 2 : (n===30||n===31) ? 1 : 0;
 function convertBoard(from,to){
   const src=state.boards[from], out=EMPTY_SQUARES(FORMATS[to].spots);
+  if(secKind(from)===1 && secKind(to)===1) return src.map(q=>({...q}));
+  if(from===31) from=30; if(to===31) to=30;
   for(let i=0;i<30;i++){ const a=2*i+1, b=(2*i+2)%60;
     if(from===15 && to===30){ const q=src[i]; if(q.name.trim()){ out[a]={...q}; out[b]={...q}; } }
     else if(from===30 && to===15){ const A=src[a], B=src[b], na=A.name.trim(), nb=B.name.trim();
@@ -1812,23 +1836,24 @@ function convertBoard(from,to){
       else if(na||nb){ const q=na?A:B; out[i]={name:q.name.trim(), paid:q.paid}; } } }
   return out;
 }
-function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.tableRows===to){ state.squares=state.boards[to]; buildSquares(); } persist(); render(); }
+function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.tableRows===to){ state.squares=state.boards[to]; fixPairs(); buildSquares(); } persist(); render(); }
+function copySource(){ const n=state.tableRows; const prefs={15:[30,31],30:[15,31],31:[30,15]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
 function updateCopyBtn(){
-  const b=$('#btnCopyBoard'); if(!b) return; const n=state.tableRows, other= n===15?30 : n===30?15 : null;
-  b.hidden = !other || !boardHasNames(other);
-  if(other) b.textContent=`⇄ Copy names from ${other}-row table`;
+  const b=$('#btnCopyBoard'); if(!b) return; const other=copySource();
+  b.hidden = !other;
+  if(other) b.textContent=`⇄ Copy names from ${FORMATS[other].label} table`;
 }
 $('#btnCopyBoard').addEventListener('click',()=>{
-  const to=state.tableRows, from= to===15?30:15;
-  const go=()=>{ copyBoard(from,to); updateCopyBtn(); toast(`Names and checkmarks copied from the ${from}-row table`); };
-  if(boardHasNames(to)) askConfirm(`Replace this ${to}-row table?`,`Every name on the ${to}-row table will be replaced with the names from the ${from}-row table${to===15?' (two different names in one 2-second spot are shown together, like “Ann / Bob”)':''}.`,go); else go();
+  const to=state.tableRows, from=copySource(); if(!from) return;
+  const go=()=>{ copyBoard(from,to); updateCopyBtn(); toast(`Names and checkmarks copied from the ${FORMATS[from].label} table`); };
+  if(boardHasNames(to)) askConfirm(`Replace the ${FORMATS[to].label} table?`,`Every name on the ${FORMATS[to].label} table will be replaced with the names from the ${FORMATS[from].label} table${to===15?' (two different names in one 2-second spot are shown together, like “Ann / Bob”)':''}.`,go); else go();
 });
 function setTableRows(n){
   if(state.tableRows===n) return;
   const prev=state.tableRows; let filled=false;
-  if(((prev===15&&n===30)||(prev===30&&n===15)) && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
-  state.tableRows=n; state.squares=state.boards[n]; setTimeout(refreshPlayersBox,0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
-  toast(filled ? `${FORMATS[n].label}: filled in from the ${prev}-row table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
+  if(secKind(prev) && secKind(n) && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
+  state.tableRows=n; state.squares=state.boards[n]; fixPairs(); setTimeout(refreshPlayersBox,0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
+  toast(filled ? `${FORMATS[n].label}: filled in from the ${FORMATS[prev].label} table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
 }
 function updateLayoutSeg(){
   $('#segLayout').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===state.layout));
@@ -1953,7 +1978,7 @@ document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click
   const names={table:'Table',game:'Game & teams',logos:'Team logos',prizes:'Prizes & price',headline:'Headline, subtitle & footer'};
   toast(`${names[key]} ${on?'shown on':'hidden from'} the poster`);
 }));
-function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
+function initUI(){ fixPairs(); bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
 initUI();
 loadStoredLogos();
 Promise.all([
@@ -2352,13 +2377,34 @@ $('#mxCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.
 if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#mxShare').hidden=false; }catch(e){} }
 $('#mxShare').addEventListener('click',async()=>{ try{ await navigator.share({files:[new File([await canvasBlob($('#matchupCanvas'),'image/png')],mxName('png'),{type:'image/png'})], text:`${teamFull(state.away)} vs ${teamFull(state.home)} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
+
+/* ===================== COPY OPEN SPOTS ===================== */
+// e.g. 1-2-3-4-7-8 (18 rows), 01/02-05/06 (15 rows), 00-03-07 (30 rows), 00/30-03/57 (30 reverse)
+function openSpotsText(){
+  const F=fmt(), list=[];
+  for(let i=0;i<F.spots;i++){ if(!sellable(i) || state.squares[i].name.trim()) continue; list.push(spotLabel(i).replace(/:/g,'')); }
+  return list;
+}
+function fillOpenText(){ const list=openSpotsText(); const body=list.join('-');
+  $('#openText').value = list.length ? ($('#openHeader').checked ? 'Open spots: ' : '') + body : 'All spots are taken!';
+  $('#openTitle').textContent = `Open spots (${list.length})`; return list.length; }
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta=$('#openText'); ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(e2){ return false; } } }
+$('#btnOpenSpots').addEventListener('click',async()=>{
+  const n=fillOpenText(); $('#openModal').classList.add('open');
+  if(n && await copyText($('#openText').value)) toast(`${n} open spot${n==1?'':'s'} copied — paste them into your post`,3500);
+});
+$('#openHeader').addEventListener('change',fillOpenText);
+$('#openCopy').addEventListener('click',async()=>{ toast(await copyText($('#openText').value) ? 'Copied' : 'Select the text and copy it'); });
+if(navigator.share){ $('#openShare').hidden=false; }
+$('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({text:$('#openText').value}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
+
 /* ===================== RANDOM SPOT PICKER ===================== */
 let randBusy=false;
 function flashRow(i){ const row=$('#sq'+i); if(!row) return; row.scrollIntoView({block:'nearest',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),2500); }
 $('#btnRandom').addEventListener('click',()=>{
   if(randBusy) return;
   const N=fmt().spots, openOnly=$('#randOpen').checked;
-  const pool=[]; for(let i=0;i<N;i++){ if(!openOnly || !state.squares[i].name.trim()) pool.push(i); }
+  const pool=[]; for(let i=0;i<N;i++){ if(!sellable(i)) continue; if(!openOnly || !state.squares[i].name.trim()) pool.push(i); }
   if(!pool.length){ $('#randRes').textContent='No open spots left — untick “Open spots only” to pick from every spot.'; return; }
   const pick=pool[Math.floor(Math.random()*pool.length)];
   randBusy=true; $('#btnRandom').disabled=true; $('#randRes').textContent='Drawing…';
@@ -2371,7 +2417,7 @@ $('#btnRandom').addEventListener('click',()=>{
     const name=$('#qaName').value.trim();
     $('#randRes').innerHTML=`<b class="big">${spotLabel(pick)}</b>`+(who?`taken by <b>${who.replace(/[<&]/g,c=>c=='<'?'&lt;':'&amp;')}</b>${q.paid?' ✓ paid':''}`:'is open')+
       (!who && name?` <button class="btn small" id="randAssign">Put “${name.replace(/[<&"]/g,'')}” here</button>`:'');
-    const ra=$('#randAssign'); if(ra) ra.addEventListener('click',()=>{ state.squares[pick]={name,paid:$('#qaPaid').checked}; syncSquareRow(pick); persist(); render();
+    const ra=$('#randAssign'); if(ra) ra.addEventListener('click',()=>{ state.squares[pick]={name,paid:$('#qaPaid').checked}; syncSquareRow(pick); mirrorPair(pick); persist(); render();
       $('#randRes').innerHTML=`<b class="big">${spotLabel(pick)}</b> → ${name.replace(/[<&]/g,'')}`; $('#qaName').value=''; });
     flashRow(pick);
     clearTimeout(window._randHl); window._randHl=setTimeout(()=>{ if(highlight===pick && document.activeElement?.closest?.('.sq')==null){ highlight=null; scheduleRender(); } },6000);
@@ -2408,7 +2454,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.10.2';
+const APP_VERSION='2.12.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

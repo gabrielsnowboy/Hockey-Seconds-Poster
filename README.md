@@ -3,11 +3,13 @@
 Make "hockey seconds" fundraiser posters in your browser:
 
 - Add names and tick who has paid ✓
+- 📋 Copy open spots — every free number in one line (1-2-3-7-8…) to paste into a post
 - 🎲 Pick a random spot, or drop a buyer's name into random open spots
 - Choose a table format:
   - **15 rows**: 30 spots of 2 seconds (01/02 … 59/00) in two columns
   - **18 rows**: 36 numbered spots (1–36) in two columns
   - **30 rows**: 60 spots of 1 second (:00 – :59) in two columns
+  - **30 reverse**: the same 60 spots, each paired with its reverse on the clock (:01/:59, :02/:58 … :00/:30); :00/:30 and :30/:00 are the same pair, so they always share one buyer and count as one spot (59 spots)
   - Each format keeps its own list of names; switching from 15 to 30 rows (or back) fills the empty table in automatically, and **⇄ Copy names** copies them across anytime
 - Pick any NHL matchup. All 32 teams' 2025–26 logos are built in.
 - Set the date, time, prizes and price per spot
@@ -92,7 +94,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.10.2';` to a new number, for example `'v2.10.3'`.
+2. Open `sw.js` and change `const VERSION = 'v2.12.0';` to a new number, for example `'v2.12.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
