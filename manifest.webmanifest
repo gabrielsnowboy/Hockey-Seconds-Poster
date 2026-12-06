@@ -1,7 +1,7 @@
 {
-  "name": "Hockey Seconds Poster Maker",
-  "short_name": "Seconds Poster",
-  "description": "Make hockey seconds fundraiser posters and export them for social media.",
+  "name": "SecondSpots",
+  "short_name": "SecondSpots",
+  "description": "Posters for hockey seconds pools and player pools — names, paid checkmarks, NHL matchups and player draws.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

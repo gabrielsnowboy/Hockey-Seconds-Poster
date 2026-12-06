@@ -1,15 +1,18 @@
-# Hockey Seconds Poster Maker
+# SecondSpots
 
-Make "hockey seconds" fundraiser posters in your browser:
+SecondSpots makes posters for **hockey seconds pools** and **hockey player pools** in your browser:
+
+- **Seconds pool** — people buy seconds of the game clock (15 rows, 30 rows or 30 reverse); a goal scored in your second wins
+- **Player pool** — people buy numbers 1–36 (18 rows), each drawn a random player from the two teams; your player scoring wins
 
 - Add names and tick who has paid ✓
 - 📋 Copy open spots — every free number in one line (1-2-3-7-8…) to paste into a post
 - 🎲 Pick a random spot, or drop a buyer's name into random open spots
 - Choose a table format:
-  - **15 rows**: 30 spots of 2 seconds (01/02 … 59/00) in two columns
-  - **18 rows**: 36 numbered spots (1–36) in two columns
-  - **30 rows**: 60 spots of 1 second (:00 – :59) in two columns
-  - **30 reverse**: the same 60 spots, each paired with its reverse on the clock (:01/:59, :02/:58 … :00/:30); :00/:30 and :30/:00 are the same pair, so they always share one buyer and count as one spot (59 spots)
+  - **15 rows** (seconds pool): 30 spots of 2 seconds (01/02 … 59/00) in two columns
+  - **18 rows** (player pool): 36 numbers (1–36) in two columns, each drawn a random NHL player
+  - **30 rows** (seconds pool): 60 spots of 1 second (:00 – :59) in two columns
+  - **30 reverse** (seconds pool): the same 60 spots, each paired with its reverse on the clock (:01/:59, :02/:58 … :00/:30); :00/:30 and :30/:00 are the same pair, so they always share one buyer and count as one spot (59 spots)
   - Each format keeps its own list of names; switching from 15 to 30 rows (or back) fills the empty table in automatically, and **⇄ Copy names** copies them across anytime
 - Pick any NHL matchup. All 32 teams' 2025–26 logos are built in.
 - Set the date, time, prizes and price per spot
@@ -29,18 +32,18 @@ Everything you enter stays on your own device. Nothing is uploaded anywhere.
 ## Put it on GitHub Pages (about 5 minutes)
 
 1. Sign in at **github.com** and click **+ → New repository**.
-   - Name it something like `hockey-seconds-poster`.
+   - Name it something like `secondspots`.
    - Set it to **Public** (free GitHub Pages needs a public repository).
    - Click **Create repository**.
 2. On the new repository page, click **uploading an existing file**.
-3. Unzip `hockey-seconds-poster-site.zip` on your computer, open the folder, and drag **everything inside it** into the GitHub page:
+3. Unzip `secondspots-site.zip` on your computer, open the folder, and drag **everything inside it** into the GitHub page:
    `index.html`, `sw.js`, `manifest.webmanifest`, `og-image.jpg`, `README.md`, `.nojekyll` and the `icons` folder.
    (On a Mac, press ⌘ + Shift + . in Finder to see the hidden `.nojekyll` file. The app works without it if you skip it.)
 4. Click **Commit changes**.
 5. Go to **Settings → Pages**. Under **Build and deployment**, set
    **Source: Deploy from a branch**, **Branch: main**, **Folder: / (root)**, then click **Save**.
 6. Wait a minute or two, then refresh the page. GitHub shows your link, for example:
-   `https://YOUR-USERNAME.github.io/hockey-seconds-poster/`
+   `https://YOUR-USERNAME.github.io/secondspots/`
 
 ### Optional: nicer link previews on Facebook
 Open `index.html` on GitHub (pencil icon ✏️ to edit), find this line:
@@ -52,7 +55,7 @@ Open `index.html` on GitHub (pencil icon ✏️ to edit), find this line:
 and change it to your full address, for example:
 
 ```html
-<meta property="og:image" content="https://YOUR-USERNAME.github.io/hockey-seconds-poster/og-image.jpg">
+<meta property="og:image" content="https://YOUR-USERNAME.github.io/secondspots/og-image.jpg">
 ```
 
 ---
@@ -94,7 +97,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.12.0';` to a new number, for example `'v2.12.1'`.
+2. Open `sw.js` and change `const VERSION = 'v2.13.2';` to a new number, for example `'v2.13.3'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files

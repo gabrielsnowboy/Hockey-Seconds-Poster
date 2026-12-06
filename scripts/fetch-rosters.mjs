@@ -14,7 +14,7 @@ const slim = (arr, g) => (arr || []).map(p => ({
 const out = { source: 'api-web.nhle.com/v1/roster/{TEAM}/current', updated: new Date().toISOString(), teams: {} };
 for (const t of TEAMS) {
   try {
-    const r = await fetch(`https://api-web.nhle.com/v1/roster/${t}/current`, { headers: { 'User-Agent': 'hockey-seconds-poster' } });
+    const r = await fetch(`https://api-web.nhle.com/v1/roster/${t}/current`, { headers: { 'User-Agent': 'secondspots' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
     out.teams[t] = [...slim(j.forwards), ...slim(j.defensemen), ...slim(j.goalies, true)];
