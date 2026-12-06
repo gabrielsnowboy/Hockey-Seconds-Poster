@@ -327,6 +327,7 @@
   .progress .ptxt .profit{padding:0 8px;border-radius:999px}
   .progress .ptxt .profit.pos{background:#e5f6ea;color:#137a37}
   .progress .ptxt .profit.neg{background:#fdecea;color:#b3261e}
+  .progress .ptxt .profit.zero{background:#f1eeea;color:#5a5860}
   @media (min-width:821px){
     .sq{grid-template-columns:42px 22px minmax(0,1fr) auto;grid-template-areas:"lbl chk name card";column-gap:5px}
     .sq>label input{width:18px;height:18px}
@@ -873,6 +874,9 @@ const activeSet=()=>setsDB.sets.find(x=>x.id===setsDB.active)||setsDB.sets[0];
 function saveSets(){ try{ activeSet().state=state; localStorage.setItem(SETS_KEY,JSON.stringify(setsDB)); }catch(e){} }
 function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} saveSets(); },250); }
 loadSets(); if(activeSet().state!==state){ state=normalize(activeSet().state); activeSet().state=state; }
+for(const st of setsDB.sets.map(x=>x.state)){ if(st && !st.prices){ st.prices={};
+  if((st.tableRows===30||st.tableRows===31) && Number(st.price)===150){ st.price=75; st.prices[15]=150; }   // carried over from the 15-row table
+  else st._legacyPrice=true; } }
 let logoSaveT=null;
 function persistLogos(){
   clearTimeout(logoSaveT);
@@ -1761,8 +1765,8 @@ function profitTag(collected, full){
   const sm=v=>(v<0?'−':'')+money(Math.abs(v));
   const pr=collected-prizes, fp=full-prizes;
   const l1=(state.splitLabel||'Prize 1').trim()||'Prize 1', l2=(state.lastLabel||'Prize 2').trim()||'Prize 2';
-  const tip=`${money(collected)} paid − ${l1} ${money(p1)} − ${l2} ${money(p2)} = ${sm(pr)}\nIf every spot is sold and paid: ${sm(fp)}`;
-  return `<span class="profit ${pr<0?'neg':'pos'}" title="${tip.replace(/"/g,'&quot;')}">Profit: ${sm(pr)}</span>`;
+  const tip=`${money(collected)} paid − ${l1} ${money(p1)} − ${l2} ${money(p2)}`+(pr<0?`\nStill ${money(-pr)} short of covering the prizes`:` = ${money(pr)}`)+`\nIf every spot is sold and paid: ${money(Math.max(0,fp))}`;
+  return `<span class="profit ${pr>0?'pos':'zero'}" title="${tip.replace(/"/g,'&quot;')}">Profit: ${money(Math.max(0,pr))}</span>`;
 }
 function renderStats(){
   const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
@@ -2074,8 +2078,12 @@ function setTableRows(n){
   const prev=state.tableRows; let filled=false;
   const sameKind=(secKind(prev)&&secKind(n)) || (FORMATS[prev].players&&FORMATS[n].players);
   if(sameKind && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
-  state.tableRows=n; state.squares=state.boards[n]; fixPairs(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
-  toast(filled ? `${FORMATS[n].label}: filled in from the ${FORMATS[prev].label} table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
+  /* each table keeps its own price; the first switch between 2-second and 1-second tables converts it so a full board is worth the same */
+  state.prices = state.prices || {}; state.prices[prev]=state.price; let priceNote='';
+  if(state.prices[n]!=null) state.price=state.prices[n];
+  else if(secKind(prev) && secKind(n) && secKind(prev)!==secKind(n) && !(state._legacyPrice && secKind(prev)===1)){ const np=Math.round(Number(state.price||0)*secKind(n)/secKind(prev)*100)/100; if(np!==Number(state.price)){ state.price=np; priceNote=` · price set to ${money(np)} ${secKind(n)===1?'per second':'a spot'}`; } }
+  state.tableRows=n; state.squares=state.boards[n]; fixPairs(); bindFields(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
+  toast((filled ? `${FORMATS[n].label}: filled in from the ${FORMATS[prev].label} table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`)+priceNote, (filled||priceNote)?4000:2600);
 }
 function updateLayoutSeg(){
   $('#segLayout').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===state.layout));
@@ -2876,7 +2884,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.25.1';
+const APP_VERSION='2.26.0';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

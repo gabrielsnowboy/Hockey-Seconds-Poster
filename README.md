@@ -86,9 +86,13 @@ If rosters can't be loaded (for example in the claude.ai preview), the app shows
 
 After the first visit, the app also works **offline**.
 
+## Prices per table
+
+Each table remembers its own price. The first time you switch between a 2-second table (15 rows) and a 1-second table (30 rows, 30 reverse), the price is converted so a full board is worth the same — $150 a spot for 2 seconds becomes $75 per second. Change it in **Prizes & price** any time; each table keeps what you set.
+
 ## On a computer
 
-Everything fits on one screen: the editor is on the left with tabs for **Squares**, **Game**, **Prizes** and **Style**, and the poster with the export buttons is on the right. Names are listed in two columns, like the poster. Each row reads number · ☑ Paid box · name. Under the totals, **📋 Copy open spots** copies the free spots (for your post) and **📋 Copy names** copies everyone on the selected table, one per line with ✓ for paid. To bring names over from a matching table (15 ↔ 30 rows, 18 ↔ 19 rows), use the copy button under **More options**. Above the list, **Profit** shows the money collected from paid spots minus the two prizes (for example Split and Last goal), green when you're ahead and red while it's still below the prizes. Hover it to see the sum and the profit if every spot is sold. Only the editor scrolls when a table is too long for the screen; the poster always stays in view.
+Everything fits on one screen: the editor is on the left with tabs for **Squares**, **Game**, **Prizes** and **Style**, and the poster with the export buttons is on the right. Names are listed in two columns, like the poster. Each row reads number · ☑ Paid box · name. Under the totals, **📋 Copy open spots** copies the free spots (for your post) and **📋 Copy names** copies everyone on the selected table, one per line with ✓ for paid. To bring names over from a matching table (15 ↔ 30 rows, 18 ↔ 19 rows), use the copy button under **More options**. Above the list, **Profit** shows the money collected from paid spots minus the two prizes (for example Split and Last goal), it stays at $0 until the prizes are covered. Hover it to see the sum, how much is still needed, and the profit if every spot is sold. Only the editor scrolls when a table is too long for the screen; the poster always stays in view.
 
 The buttons in the corner of the poster preview change its size: **⤢ Expand** gives the poster the whole screen (press **Back to editor** or Esc to return), and **– Collapse** shrinks it to a slim bar so the editor gets the room (**＋ Show poster** brings it back). This works on phones too.
 
@@ -105,7 +109,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.25.1';` to a new number, for example `'v2.25.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.26.0';` to a new number, for example `'v2.26.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos
