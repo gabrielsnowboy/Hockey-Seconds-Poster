@@ -61,7 +61,7 @@ On the **18 rows** table, open **Squares & payments → 🏒 Player draw** and p
 
 ### Rosters update themselves every night
 
-Rosters come from NHL.com's free public endpoint `https://api-web.nhle.com/v1/roster/{TEAM}/current`. NHL.com doesn't let web pages read it directly, so a small GitHub Action downloads all 32 rosters every night and saves them as `rosters.json` beside the app.
+Rosters come from NHL.com's free public endpoint `https://api-web.nhle.com/v1/roster/{TEAM}/current`. All 32 rosters (as of Dec 5, 2026) are built into the app and included as `rosters.json`, so the player draw works right away. NHL.com doesn't let web pages read the endpoint directly, so to keep up with trades and call-ups a small GitHub Action downloads all 32 rosters every night and updates `rosters.json`.
 
 Set it up once:
 
@@ -92,7 +92,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.5.1';` to a new number, for example `'v2.5.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.6.0';` to a new number, for example `'v2.6.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
@@ -106,5 +106,5 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 | `og-image.jpg` | Picture shown when the link is shared |
 | `scripts/fetch-rosters.mjs` | Downloads the NHL rosters |
 | `.github/workflows/rosters.yml` | Runs that script every night and saves `rosters.json` |
-| `rosters.json` | Created by the workflow — don't upload one yourself |
+| `rosters.json` | Current NHL rosters — the workflow refreshes it every night |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
