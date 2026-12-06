@@ -249,7 +249,6 @@
           </div>
           <div class="plbtns">
             <button class="btn" id="btnBoardExport" disabled>📋 Export full board</button>
-            <button class="btn" id="btnMatchup">🆚 Matchup poster</button>
             <span class="hint" id="boardHint"></span>
           </div>
           <div class="plimport" id="plImport" hidden>
@@ -277,6 +276,10 @@
         <div class="row">
           <label class="f">Game date <input type="date" data-key="date"></label>
           <label class="f">Puck drop <input type="time" data-key="time"></label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="btnMatchup">🆚 Gameday poster</button>
+          <span class="hint">A square matchup graphic of these two teams to post on Facebook.</span>
         </div>
         <div class="hint" id="logoHint">All 32 teams come with their 2025–26 logos built in. To use a different logo, click <b>Paste</b> or <b>Upload</b>; <b>Remove</b> goes back to the built-in one.</div>
       </div>
@@ -2405,7 +2408,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.10.1';
+const APP_VERSION='2.10.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

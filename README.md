@@ -57,7 +57,7 @@ and change it to your full address, for example:
 
 ## Player draw (18-row table)
 
-On the **18 rows** table, open **Squares & payments → 🏒 Player draw** and press **🎲 Draw players**. Each number 1–36 gets a random player, 18 from each selected team (skaters only unless you tick *Include goalies*). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Matchup poster** makes a Facebook-ready graphic of the two teams in four layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing to a different matchup redraws the players for the new teams automatically (buyers and Paid ticks stay); changing only the date or swapping sides keeps the draw.
+On the **18 rows** table, open **Squares & payments → 🏒 Player draw** and press **🎲 Draw players**. Each number 1–36 gets a random player, 18 from each selected team (skaters only unless you tick *Include goalies*). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in four layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing to a different matchup redraws the players for the new teams automatically (buyers and Paid ticks stay); changing only the date or swapping sides keeps the draw.
 
 ### Rosters update themselves every night
 
@@ -92,7 +92,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.10.1';` to a new number, for example `'v2.10.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.10.2';` to a new number, for example `'v2.10.3'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
