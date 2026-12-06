@@ -89,6 +89,21 @@
   .randres{flex-basis:100%;font-size:13px;color:#3b3a40;min-height:0}
   .randres:empty{display:none}
   .randres b.big{font-size:22px;font-variant-numeric:tabular-nums;color:var(--accent);margin-right:6px}
+  .plbox{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #e2d6c8;border-radius:10px;background:#fbf8f3}
+  .plbox[hidden]{display:none}
+  .plhead{font-weight:800;font-size:13px}
+  .plbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .plfind{display:flex;gap:8px;align-items:center}
+  .plfind input{width:110px}
+  .plimport{display:flex;flex-direction:column;gap:6px;border-top:1px dashed #d8cfc4;padding-top:8px}
+  .plimport[hidden]{display:none}
+  .ptag{grid-column:2 / span 2;font-size:11.5px;color:#5a5860;margin-top:-2px;padding-left:2px}
+  .ptag[hidden]{display:none}
+  .cardbtn{border-color:#00a14b;color:#0b6b37;background:#eefaf3}
+  .ptag b{color:#2f2d33}
+  .cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:62vh;overflow:auto;padding:2px}
+  .cardgrid canvas{width:100%;height:auto;border-radius:10px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);background:#fff}
+  .cardgrid canvas:hover{outline:2px solid var(--focus)}
   .colhead{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:4px}
   /* preview */
   .preview{position:sticky;top:72px;align-self:start;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -221,6 +236,19 @@
           <label class="check" style="font-size:12.5px"><input type="checkbox" id="randOpen" checked> Open spots only</label>
           <div class="randres" id="randRes" aria-live="polite"></div>
         </div>
+        <div class="plbox" id="playersBox" hidden>
+          <div class="plhead">🏒 Player draw <span class="hint">(18 rows · numbers 1–36)</span></div>
+          <div class="hint" id="plStatus">Loading rosters…</div>
+          <div class="plbtns">
+            <button class="btn primary" id="btnDrawPlayers">🎲 Draw players</button>
+            <label class="check" style="font-size:12.5px"><input type="checkbox" id="plGoalies"> Include goalies</label>
+          </div>
+          <div class="plimport" id="plImport" hidden>
+            <div class="hint" id="plImportText"></div>
+            <div class="plbtns" id="plImportBtns"></div>
+            <input type="file" id="plFile" accept=".json,application/json" hidden>
+          </div>
+        </div>
         <div class="hint">Quick add drops the name into the next open spot(s), or random open spots with 🎲 ticked. You can also click a name on the poster preview to tick or untick it.</div>
         <div class="sqlist" id="sqlist"></div>
         <div class="line" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -349,6 +377,17 @@
     <div class="sheetgrid" id="sheetGrid"></div>
     <label class="check" style="font-size:12.5px"><input type="checkbox" id="sheetReplace" checked> Replace logos I've already added</label>
     <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sheetApply">Use these logos</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cardModal" role="dialog" aria-modal="true">
+  <div class="box" style="max-width:min(460px,100%)">
+    <canvas id="bigCard" width="720" height="1080" style="width:100%;height:auto;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)"></canvas>
+    <div class="hint" id="cardFor" style="text-align:center"></div>
+    <div class="acts" style="justify-content:space-between">
+      <div style="display:flex;gap:6px"><button class="btn small" id="cardPrev">◀</button><button class="btn small" id="cardNext">▶</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" id="cardShare" hidden>Share…</button><button class="btn small primary" id="cardSave" data-cfmt="png">Save PNG</button><button class="btn small" id="cardSaveJpg" data-cfmt="jpg">Save JPG</button><button class="btn small" id="cardCopy">Copy</button><button class="btn small" data-close>Close</button></div>
+    </div>
   </div>
 </div>
 
@@ -1422,14 +1461,21 @@ function buildSquares(){
     row.innerHTML=`<div class="lbl">${spotLabel(i)}</div><input type="text" placeholder="Open spot" aria-label="Name for spot ${spotLabel(i)}"><label><input type="checkbox" aria-label="Paid ${spotLabel(i)}"> Paid</label>`;
     const [inp,chk]=row.querySelectorAll('input');
     inp.value=state.squares[i].name; chk.checked=state.squares[i].paid;
-    inp.addEventListener('input',()=>{ state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } persist(); scheduleRender(); });
+    inp.addEventListener('input',()=>{ setTimeout(()=>updateRowCard(i),0); state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } persist(); scheduleRender(); });
     inp.addEventListener('focus',()=>{ highlight=i; scheduleRender(); });
     inp.addEventListener('blur',()=>{ highlight=null; scheduleRender(); });
-    chk.addEventListener('change',()=>{ if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } state.squares[i].paid=chk.checked; persist(); scheduleRender(); });
+    chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } state.squares[i].paid=chk.checked; persist(); scheduleRender(); });
+    if(F.rows===18){ const t=document.createElement('div'); t.className='ptag'; t.innerHTML='<button class="btn small cardbtn" type="button">🏒 Show card</button>';
+      t.querySelector('button').addEventListener('click',()=>openCard(i)); row.appendChild(t); }
     sqlist.appendChild(row);
+    updateRowCard(i);
   }
 }
-function syncSquareRow(i){ const row=$('#sq'+i); if(!row) return; const [inp,chk]=row.querySelectorAll('input'); inp.value=state.squares[i].name; chk.checked=state.squares[i].paid; }
+function syncSquareRow(i){ const row=$('#sq'+i); if(!row) return; const [inp,chk]=row.querySelectorAll('input'); inp.value=state.squares[i].name; chk.checked=state.squares[i].paid; updateRowCard(i); }
+// the drawn player stays hidden until that spot is marked paid
+const spotPaid = i => !!(state.squares[i]?.paid && state.squares[i]?.name.trim());
+function updateRowCard(i){ const t=document.querySelector('#sq'+i+' .ptag'); if(!t) return;
+  t.hidden = !(fmt().rows===18 && state.players18?.list?.[i] && spotPaid(i)); }
 function syncAllSquares(){ for(let i=0;i<MAX_SPOTS;i++) syncSquareRow(i); }
 function focusSquare(i){
   const det=sqlist.closest('details'); det.open=true;
@@ -1475,7 +1521,7 @@ function teamCard(side){
    </div>`;
   const sel=el.querySelector('select'), inp=el.querySelector('input');
   sel.value=state[side];
-  sel.addEventListener('change',()=>{ state[side]=sel.value; state[side+'Label']=''; inp.value=''; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
+  sel.addEventListener('change',()=>{ setTimeout(refreshPlayersBox,0); state[side]=sel.value; state[side+'Label']=''; inp.value=''; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
   inp.addEventListener('input',()=>{ state[side+'Label']=inp.value; persist(); scheduleRender(); });
   el.querySelector('[data-up]').addEventListener('click',()=>{ logoTarget=state[side]; $('#fileLogo').value=''; $('#fileLogo').click(); });
   el.querySelector('[data-rm]').addEventListener('click',()=>{ delete uploadedLogos[state[side]]; persistLogos(); refreshTeams(); scheduleRender(); });
@@ -1677,7 +1723,7 @@ $('#fileBulk')?.addEventListener('change',async e=>{
   for(const f of files){ const a=matchTeam(f.name); if(a && await setLogoFromFile(a,f,true)) ok++; else miss.push(f.name); }
   toast(`${ok} logo${ok==1?'':'s'} added${miss.length?` · couldn’t match: ${miss.slice(0,3).join(', ')}${miss.length>3?'…':''}`:''}`,5000);
 });
-$('#btnSwap').addEventListener('click',()=>{ [state.away,state.home]=[state.home,state.away]; [state.awayLabel,state.homeLabel]=[state.homeLabel,state.awayLabel]; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
+$('#btnSwap').addEventListener('click',()=>{ setTimeout(refreshPlayersBox,0); [state.away,state.home]=[state.home,state.away]; [state.awayLabel,state.homeLabel]=[state.homeLabel,state.awayLabel]; refreshTeams(); refreshLib(); persist(); scheduleRender(); });
 
 /* ===================== EDITOR: GENERIC FIELDS ===================== */
 const themeSel=$('#themeSel'); themeSel.innerHTML=['Everyday','Seasons','Holidays'].map(g=>`<optgroup label="${g}">`+Object.entries(THEMES).filter(([k,t])=>(t.group||'Everyday')===g).map(([k,t])=>`<option value="${k}">${t.label}</option>`).join('')+'</optgroup>').join('');
@@ -1734,7 +1780,7 @@ function setTableRows(n){
   if(state.tableRows===n) return;
   const prev=state.tableRows; let filled=false;
   if(((prev===15&&n===30)||(prev===30&&n===15)) && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
-  state.tableRows=n; state.squares=state.boards[n]; if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
+  state.tableRows=n; state.squares=state.boards[n]; setTimeout(refreshPlayersBox,0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
   toast(filled ? `${FORMATS[n].label}: filled in from the ${prev}-row table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
 }
 function updateLayoutSeg(){
@@ -1860,7 +1906,7 @@ document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click
   const names={table:'Table',game:'Game & teams',logos:'Team logos',prizes:'Prizes & price',headline:'Headline, subtitle & footer'};
   toast(`${names[key]} ${on?'shown on':'hidden from'} the poster`);
 }));
-function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
+function initUI(){ bindFields(); buildSquares(); buildRowsSeg(); updateLayoutSeg(); refreshSwitches(); updateCopyBtn(); setTimeout(refreshPlayersBox,0); teamCard('away'); teamCard('home'); buildSeg(); refreshTeams(); refreshLib(); render(); }
 initUI();
 loadStoredLogos();
 Promise.all([
@@ -1869,6 +1915,154 @@ Promise.all([
 ]).catch(()=>{}).finally(()=>{ render(); refreshTeams(); });
 document.fonts && document.fonts.ready.then(()=>render());
 
+
+
+
+/* ===================== PLAYER DRAW (18 rows) ===================== */
+// Rosters come from NHL.com's public endpoint api-web.nhle.com/v1/roster/{TEAM}/current:
+// 1) rosters.json next to this page (written daily by the GitHub Action), 2) the endpoint itself,
+// 3) roster files the user imported. Players are kept per team in memory and in this browser.
+const ROSTER_KEY='hsp.rosters.v1';
+let rosterMem={}, rostersJson=null, rosterInfo={};
+try{ rosterMem=JSON.parse(localStorage.getItem(ROSTER_KEY)||'{}')||{}; }catch(e){}
+function slimRoster(j){ const sl=(a,g)=>(a||[]).map(p=>({first:p.firstName?.default||p.first||'', last:p.lastName?.default||p.last||'', num:p.sweaterNumber??p.num??null, pos:p.positionCode||p.pos||'', goalie:g||p.goalie||undefined}));
+  if(Array.isArray(j)) return j.map(p=>({first:p.first||'',last:p.last||'',num:p.num??null,pos:p.pos||'',goalie:p.goalie||undefined}));
+  return [...sl(j.forwards),...sl(j.defensemen),...sl(j.goalies,true)]; }
+async function loadRostersJson(){
+  if(rostersJson!==null) return rostersJson;
+  try{ const r=await fetch('rosters.json',{cache:'no-cache'}); if(!r.ok) throw 0; rostersJson=await r.json(); }catch(e){ rostersJson=false; }
+  return rostersJson;
+}
+async function getRoster(abbr){
+  const rj=await loadRostersJson();
+  if(rj && rj.teams && rj.teams[abbr]?.length){ rosterInfo[abbr]={src:'file',updated:rj.updated}; return rj.teams[abbr].map(p=>({...p})); }
+  try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch(`https://api-web.nhle.com/v1/roster/${abbr}/current`,{signal:ctl.signal}); clearTimeout(t);
+    if(r.ok){ const list=slimRoster(await r.json()); if(list.length){ rosterMem[abbr]={list,updated:new Date().toISOString()}; saveRosterMem(); rosterInfo[abbr]={src:'live'}; return list; } } }catch(e){}
+  if(rosterMem[abbr]?.list?.length){ rosterInfo[abbr]={src:'saved',updated:rosterMem[abbr].updated}; return rosterMem[abbr].list; }
+  rosterInfo[abbr]={src:'none'}; return null;
+}
+function saveRosterMem(){ try{ localStorage.setItem(ROSTER_KEY,JSON.stringify(rosterMem)); }catch(e){} }
+const fmtWhen=iso=>{ try{ return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; } };
+
+let plImportTeam=null;
+async function refreshPlayersBox(){
+  const box=$('#playersBox'); if(!box) return; box.hidden = state.tableRows!==18; if(box.hidden) return;
+  $('#plStatus').textContent='Loading rosters…';
+  const teams=[state.away,state.home], R=await Promise.all(teams.map(getRoster));
+  const missing=teams.filter((t,i)=>!R[i]);
+  const parts=teams.map((t,i)=>{ const inf=rosterInfo[t]||{}; if(!R[i]) return `${TEAM[t].name}: no roster yet`;
+    const n=R[i].length; return `${TEAM[t].name}: ${n} players ${inf.src==='live'?'(live from NHL.com)':inf.updated?`(updated ${fmtWhen(inf.updated)})`:''}`; });
+  const P=state.players18; const drawnFor = P && P.teams ? P.teams.join(' & ') : '';
+  let st=parts.join(' · ');
+  if(P && P.list?.some(Boolean)){ st+= (P.teams && (P.teams[0]!==state.away || P.teams[1]!==state.home)) ? ` — ⚠ current players were drawn for ${drawnFor.replace(/[A-Z]{3}/g,a=>TEAM[a]?.name||a)}; draw again for these teams.` : ' — players drawn ✓'; }
+  $('#plStatus').textContent=st+' Cards stay hidden until a spot is marked paid.';
+  
+  $('#btnDrawPlayers').disabled=missing.length===2;
+  const imp=$('#plImport'); imp.hidden=!missing.length;
+  if(missing.length){
+    $('#plImportText').innerHTML=`Couldn’t load ${missing.map(m=>'<b>'+teamFull(m)+'</b>').join(' and ')} from NHL.com here. On GitHub the roster file updates itself every night (see the README). To add one now: open the NHL link, save the page as a <b>.json</b> file, then import it.`;
+    $('#plImportBtns').innerHTML=missing.map(m=>`<a class="btn small" href="https://api-web.nhle.com/v1/roster/${m}/current" target="_blank" rel="noopener">Open ${m} roster ↗</a><button class="btn small" data-imp="${m}">Import ${m} file…</button>`).join('');
+    $('#plImportBtns').querySelectorAll('[data-imp]').forEach(b=>b.addEventListener('click',()=>{ plImportTeam=b.dataset.imp; $('#plFile').value=''; $('#plFile').click(); }));
+  }
+}
+$('#plFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const j=JSON.parse(rd.result);
+      if(j.teams){ let n=0; for(const [k,v] of Object.entries(j.teams)) if(TEAM[k]&&Array.isArray(v)&&v.length){ rosterMem[k]={list:slimRoster(v),updated:j.updated||new Date().toISOString()}; n++; } saveRosterMem(); toast(`${n} team rosters imported`); }
+      else { const list=slimRoster(j); if(!list.length) throw 0; rosterMem[plImportTeam]={list,updated:new Date().toISOString()}; saveRosterMem(); toast(`${teamFull(plImportTeam)}: ${list.length} players imported`); }
+      refreshPlayersBox(); }catch(err){ toast('That file isn’t an NHL roster (.json)',4000); } };
+  rd.readAsText(f);
+});
+const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+async function drawPlayers(){
+  const teams=[state.away,state.home]; const R=await Promise.all(teams.map(getRoster));
+  const goalies=$('#plGoalies').checked;
+  const pools=R.map((r,i)=>shuffle((r||[]).filter(p=>goalies||!p.goalie).map(p=>({...p,team:teams[i]}))));
+  // if skaters run short, top up with goalies
+  R.forEach((r,i)=>{ if(pools[i].length<18 && !goalies) pools[i].push(...shuffle((r||[]).filter(p=>p.goalie).map(p=>({...p,team:teams[i]})))); });
+  let picks=[...pools[0].slice(0,18),...pools[1].slice(0,18)];
+  const spare=[...pools[0].slice(18),...pools[1].slice(18)]; while(picks.length<36 && spare.length) picks.push(spare.shift());
+  if(!picks.length){ toast('No rosters available for these teams yet'); return; }
+  shuffle(picks);
+  state.players18={teams, drawn:new Date().toISOString(), list:Array.from({length:36},(_,i)=>picks[i]||null)};
+  persist(); buildSquares(); refreshPlayersBox(); render();
+  toast(`Players drawn for numbers 1–${Math.min(36,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
+}
+$('#btnDrawPlayers').addEventListener('click',()=>{
+  const P=state.players18; if(P && P.list?.some(Boolean)) askConfirm('Draw new players?','Every number 1–36 gets a new random player. Names of the people who bought spots stay the same.',drawPlayers); else drawPlayers(); });
+
+/* ---- jersey card ---- */
+function jerseyPath(c,x,y,w,h){ const P=(a,b)=>[x+a*w,y+b*h]; c.beginPath();
+  c.moveTo(...P(0.37,0.07)); c.quadraticCurveTo(...P(0.5,0.17),...P(0.63,0.07)); c.lineTo(...P(0.8,0.12)); c.lineTo(...P(0.99,0.6)); c.lineTo(...P(0.86,0.66));
+  c.lineTo(...P(0.77,0.38)); c.lineTo(...P(0.77,0.96)); c.lineTo(...P(0.23,0.96)); c.lineTo(...P(0.23,0.38)); c.lineTo(...P(0.14,0.66)); c.lineTo(...P(0.01,0.6)); c.lineTo(...P(0.2,0.12)); c.closePath(); }
+function drawJersey(c,x,y,w,h,team,last,num){
+  const t=TEAM[team]||{c1:'#555',c2:'#ddd'}; const c1=t.c1, c2=t.c2;
+  c.save(); c.shadowColor='rgba(0,0,0,.18)'; c.shadowBlur=w*0.03; c.shadowOffsetY=w*0.01; jerseyPath(c,x,y,w,h); c.fillStyle=c1; c.fill(); c.restore();
+  c.save(); jerseyPath(c,x,y,w,h); c.clip();
+  c.fillStyle=c2; for(const [y0,hh] of [[0.72,0.07],[0.83,0.03]]) c.fillRect(x,y+y0*h,w,hh*h);          // hem stripes
+  c.fillStyle='rgba(255,255,255,.9)'; c.fillRect(x,y+0.795*h,w,0.012*h);
+  c.fillStyle=c2; c.fillRect(x,y+0.48*h,w*0.2,0.05*h); c.fillRect(x+w*0.8,y+0.48*h,w*0.2,0.05*h);     // sleeve stripes
+  c.fillStyle='rgba(0,0,0,.07)'; c.fillRect(x+0.23*w,y,0.02*w,h); c.fillRect(x+0.75*w,y,0.02*w,h);
+  c.restore();
+  // collar
+  c.strokeStyle=c2; c.lineWidth=h*0.035; c.beginPath(); c.moveTo(x+0.37*w,y+0.075*h); c.quadraticCurveTo(x+0.5*w,y+0.17*h,x+0.63*w,y+0.075*h); c.stroke();
+  const light=lum(c1)>0.6, txt= light? '#111' : '#fff', edge= light? null : (lum(c2)<0.75? c2 : 'rgba(0,0,0,.35)');
+  c.textAlign='center'; c.textBaseline='middle';
+  const nm=String(last||'').toUpperCase(); c.font=`700 ${h*0.085}px ${OS}`; let fs=h*0.085; while(c.measureText(nm).width>w*0.46 && fs>8){ fs-=1; c.font=`700 ${fs}px ${OS}`; }
+  c.fillStyle=txt; c.fillText(nm,x+w*0.5,y+0.27*h);
+  if(num!=null){ c.font=`800 ${h*0.3}px ${OS}`; const ns=String(num);
+    if(edge){ c.lineJoin='round'; c.strokeStyle=edge; c.lineWidth=h*0.03; c.strokeText(ns,x+w*0.5,y+0.5*h); }
+    c.fillStyle=txt; c.fillText(ns,x+w*0.5,y+0.5*h); }
+}
+function drawPlayerCard(c,W,H,spot,p){
+  c.clearRect(0,0,W,H);
+  const r=W*0.07; c.fillStyle='#fff'; c.beginPath(); c.roundRect(0,0,W,H,r); c.fill();
+  if(!p){ c.fillStyle='#bbb'; c.textAlign='center'; c.textBaseline='middle'; c.font=`600 ${W*0.07}px ${OS}`; c.fillText('No player',W/2,H/2); }
+  else {
+    drawJersey(c,W*0.1,H*0.13,W*0.8,H*0.62,p.team,p.last,p.num);
+    c.fillStyle='#1f2a44'; c.textAlign='center'; c.textBaseline='middle';
+    const full=`${p.first} ${p.last}`.trim(); let fs=W*0.085; c.font=`800 ${fs}px ${OS}`; while(c.measureText(full).width>W*0.88 && fs>10){ fs-=1; c.font=`800 ${fs}px ${OS}`; }
+    c.fillText(full,W/2,H*0.85);
+    c.fillStyle='#6b6a70'; c.font=`600 ${W*0.045}px ${OS}`; c.fillText(`${TEAM[p.team]?.city||''} ${TEAM[p.team]?.name||''} · ${p.pos||''}`.trim(),W/2,H*0.93);
+  }
+  // spot number badge
+  const t=TEAM[p?.team]||{c1:'#5b2a86'}; const bs=W*0.2, bx=W*0.04, by=W*0.04;
+  c.fillStyle= lum(t.c1)>0.7 ? '#333' : t.c1; c.beginPath(); c.roundRect(bx,by,bs,bs,bs*0.2); c.fill();
+  c.fillStyle='#fff'; c.font=`800 ${bs*0.55}px ${OS}`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(spot+1),bx+bs/2,by+bs/2+bs*0.03);
+}
+let cardIdx=0;
+function drawTicket(cv,i){
+  const P=state.players18, x=cv.getContext('2d'), W=cv.width, CH=900, H=cv.height;
+  drawPlayerCard(x,W,CH,i,P.list[i]);
+  // buyer band: who bought this number, paid, and which game
+  const q=state.squares[i]||{}, who=(q.name||'').trim(), p=P.list[i], t=TEAM[p?.team]||{c1:'#2f2d33'};
+  x.save(); x.beginPath(); x.roundRect(0,CH-30,W,H-CH+30,[0,0,W*0.07,W*0.07]); x.clip();
+  x.fillStyle='#fff'; x.fillRect(0,CH-30,W,H-CH+30);
+  x.fillStyle= lum(t.c1)>0.7 ? '#333' : t.c1; x.fillRect(0,CH-6,W,H-CH+6); x.restore();
+  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff';
+  const line1= who ? `${who}${q.paid?'  ✓ Paid':''}` : `Number ${i+1}`;
+  let fs=50; x.font=`800 ${fs}px ${OS}`; while(x.measureText(line1).width>W*0.9 && fs>18){ fs--; x.font=`800 ${fs}px ${OS}`; }
+  x.fillText(line1,W/2,CH+52);
+  const game=`${teamFull(state.away)} vs ${teamFull(state.home)}`, when=fmtDateShort(state.date,state.time);
+  x.globalAlpha=.92; fs=28; x.font=`600 ${fs}px ${OS}`; while(x.measureText(game).width>W*0.9 && fs>12){ fs--; x.font=`600 ${fs}px ${OS}`; }
+  x.fillText(game,W/2,CH+108); if(when){ x.font=`600 24px ${OS}`; x.fillText(when,W/2,CH+146); } x.globalAlpha=1;
+}
+function openCard(i){ const P=state.players18; if(!P || fmt().rows!==18) return; i=(i+36)%36; if(!spotPaid(i) || !P.list[i]) return; cardIdx=i; drawTicket($('#bigCard'),cardIdx);
+  const q=state.squares[cardIdx]||{}, who=(q.name||'').trim();
+  $('#cardFor').textContent = who ? `Send this to ${who} — Share opens Messenger, texts and other apps on your phone.` : '';
+  $('#cardModal').classList.add('open'); }
+const stepPaid=d=>{ for(let k=1;k<=36;k++){ const j=((cardIdx+d*k)%36+36)%36; if(spotPaid(j)&&state.players18?.list?.[j]) return openCard(j); } };
+$('#cardPrev').addEventListener('click',()=>stepPaid(-1));
+$('#cardNext').addEventListener('click',()=>stepPaid(1));
+const cardName=(i,ext='png')=>{ const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); const p=state.players18?.list[i], who=(state.squares[i]?.name||'').trim();
+  return ['number-'+(i+1), who&&slug(who), p&&slug(p.first+' '+p.last)].filter(Boolean).join('_')+'.'+ext; };
+async function cardBlob(fmt){ const cv=$('#bigCard'); if(fmt==='jpg'){ const c=document.createElement('canvas'); c.width=cv.width; c.height=cv.height; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(cv,0,0); return canvasBlob(c,'image/jpeg',0.93); } return canvasBlob(cv,'image/png'); }
+$('#cardSave').addEventListener('click',async()=>saveBlob(await cardBlob('png'),cardName(cardIdx,'png')));
+$('#cardSaveJpg').addEventListener('click',async()=>saveBlob(await cardBlob('jpg'),cardName(cardIdx,'jpg')));
+$('#cardCopy').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('Card copied'); }catch(e){ toast('Copying images isn’t allowed here — use Save image'); } });
+if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#cardShare').hidden=false; }catch(e){} }
+$('#cardShare').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); const who=(state.squares[cardIdx]?.name||'').trim(), pl=state.players18.list[cardIdx]; await navigator.share({files:[new File([b],cardName(cardIdx),{type:'image/png'})], text: `${who?who+', your':'Your'} number ${cardIdx+1} is ${pl.first} ${pl.last} #${pl.num??''} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
 
 /* ===================== RANDOM SPOT PICKER ===================== */
@@ -1921,7 +2115,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.3.0';
+const APP_VERSION='2.5.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

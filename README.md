@@ -55,6 +55,23 @@ and change it to your full address, for example:
 
 ---
 
+## Player draw (18-row table)
+
+On the **18 rows** table, open **Squares & payments → 🏒 Player draw** and press **🎲 Draw players**. Each number 1–36 gets a random player, 18 from each selected team (skaters only unless you tick *Include goalies*). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer.
+
+### Rosters update themselves every night
+
+Rosters come from NHL.com's free public endpoint `https://api-web.nhle.com/v1/roster/{TEAM}/current`. NHL.com doesn't let web pages read it directly, so a small GitHub Action downloads all 32 rosters every night and saves them as `rosters.json` beside the app.
+
+Set it up once:
+
+1. Upload the `scripts` folder (with `fetch-rosters.mjs`) like the other files.
+2. The workflow file lives in a hidden folder, which drag-and-drop often skips. In your repository click **Add file → Create new file**, type the name `.github/workflows/rosters.yml`, paste in the contents of that file from the zip, and click **Commit changes**.
+3. Go to **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**, and click **Save**.
+4. Open the **Actions** tab, pick **Update NHL rosters**, and click **Run workflow** once. After about a minute `rosters.json` appears, and from then on it refreshes every night.
+
+If rosters can't be loaded (for example in the claude.ai preview), the app shows **Open roster ↗** and **Import file…** buttons: open the NHL link, save the page as a `.json` file, and import it.
+
 ## Using it like an app
 
 - **Computer (Chrome / Edge):** click **Install app** in the top-right corner, or the install icon in the address bar.
@@ -75,7 +92,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.3.0';` to a new number, for example `'v2.3.1'`.
+2. Open `sw.js` and change `const VERSION = 'v2.5.1';` to a new number, for example `'v2.5.2'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
@@ -87,4 +104,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 | `manifest.webmanifest` | Lets the app be installed |
 | `icons/` | App icons |
 | `og-image.jpg` | Picture shown when the link is shared |
+| `scripts/fetch-rosters.mjs` | Downloads the NHL rosters |
+| `.github/workflows/rosters.yml` | Runs that script every night and saves `rosters.json` |
+| `rosters.json` | Created by the workflow — don't upload one yourself |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
