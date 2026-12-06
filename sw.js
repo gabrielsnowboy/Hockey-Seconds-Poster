@@ -1,6 +1,6 @@
 // SecondSpots — offline support.
 // Bump VERSION whenever you upload a new index.html so visitors get the update.
-const VERSION = 'v2.14.0';
+const VERSION = 'v2.18.1';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = 'runtime-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest',

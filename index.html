@@ -80,7 +80,21 @@
   .fmtpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .pill{background:#f4f1ed;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
   .pill.ok{background:#e7f7ee;border-color:#bfe6cf;color:#0b6b37}
-  .quick{display:grid;grid-template-columns:1fr 64px auto;gap:8px;align-items:end}
+  .quick{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+  .quick input{font-size:16px;padding:12px}
+  .progress{display:flex;flex-direction:column;gap:6px}
+  .progress .bar{height:10px;border-radius:99px;background:#eee7df;overflow:hidden;display:flex}
+  .progress .bar i{display:block;height:100%}
+  .progress .bar .p{background:#1aa34a}.progress .bar .u{background:#f0b429}
+  .progress .ptxt{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-weight:700;color:#333}
+  .progress .ptxt .owe{color:#b3261e}.progress .ptxt .ok{color:#137a37}
+  details.more{border:1px solid var(--line);border-radius:10px;background:#fcfaf7}
+  details.more>summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
+  details.more>summary::before{content:'▸ ';}
+  details.more[open]>summary::before{content:'▾ ';}
+  details.more>summary::-webkit-details-marker{display:none}
+  .morebody{display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
+  .plmore[hidden]{display:none}.plmore{display:flex;flex-direction:column;gap:6px}
   .sqlist{display:grid;grid-template-columns:1fr;gap:6px;max-height:520px;overflow:auto;padding-right:4px}
   .sq{display:grid;grid-template-columns:54px 1fr 70px;gap:8px;align-items:center;padding:3px 4px;border-radius:8px}
   .sq.flash{background:#fff3c4}
@@ -125,6 +139,9 @@
   #poster{display:block;max-width:100%;max-height:calc(100vh - 290px);width:auto;height:auto;box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:4px;background:#fff}
   .export{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .export .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .fgroups{display:flex;flex-direction:column;gap:8px;width:100%}
+  .fgrp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fglbl{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:84px}
   .seg{display:inline-flex;border:1px solid #cfc8bf;border-radius:8px;overflow:hidden}
   .seg button{font:inherit;font-size:12.5px;font-weight:700;border:0;background:#fff;padding:7px 11px;cursor:pointer;color:var(--ink)}
   .seg button+button{border-left:1px solid #cfc8bf}
@@ -207,6 +224,69 @@
     #toast{bottom:76px}
     #updateBar{bottom:76px;right:8px;left:8px}
   }
+
+  /* ===== Desktop: everything on one screen. Editor on the left (one section at a time, tabs on top),
+     poster + export on the right; only the editor scrolls inside itself, never the page ===== */
+  @media (min-width:821px){
+    html,body{height:100%;overflow:hidden}
+    body{display:flex;flex-direction:column}
+    header.app{position:static;flex:none;padding:8px 18px}
+    header.app h1{font-size:19px}
+    h1.brand img{width:30px}
+    header.app .sub{font-size:11.5px}
+    .layout{flex:1;min-height:0;display:grid;grid-template-columns:clamp(390px,46vw,600px) minmax(0,1fr);gap:14px;padding:12px 14px;max-width:none;margin:0}
+    .panel{min-height:0;overflow-y:auto;gap:8px;padding-right:4px;scrollbar-gutter:stable}
+    .panel>details.card{display:none}
+    body[data-mtab=table] .panel>details[data-tab=table],
+    body[data-mtab=game] .panel>details[data-tab=game],
+    body[data-mtab=prizes] .panel>details[data-tab=prizes],
+    body[data-mtab=headline] .panel>details[data-tab=headline]{display:block}
+    details.card>summary{cursor:default;padding:8px 14px}
+    details.card>summary::after{display:none}
+    .body{padding:0 14px 12px;gap:8px}
+    .setbar{padding:5px 8px}
+    /* tabs at the top of the editor */
+    .mtabs{display:flex;flex:none;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;position:sticky;top:0;z-index:5}
+    .mtabs button{flex:1;font:inherit;border:0;background:none;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted);border-radius:9px;cursor:pointer}
+    .mtabs button:hover{background:#f6f3ef}
+    .mtabs button .ic{font-size:15px;line-height:1}
+    .mtabs button[aria-selected=true]{color:var(--accent);background:#f7eef1}
+    .mtabs button.off .lab{text-decoration:line-through;opacity:.7}
+    .mtabs button[data-mtab=export]{display:none}
+    /* table picker on one line */
+    .fgroups{flex-direction:row;flex-wrap:wrap;gap:6px 12px}
+    .fgrp{gap:6px}
+    .fglbl{min-width:0;font-size:10.5px}
+    .fgroups .seg button{padding:5px 7px;font-size:12px}
+    .seg button{padding:6px 9px}
+    .progress{gap:4px}.progress .bar{height:7px}
+    details.more>summary{padding:6px 12px}
+    .quick input{padding:7px 10px}
+    .quick .btn{padding-top:6px;padding-bottom:6px}
+    /* names in two columns side by side, compact rows */
+    .sqlist{max-height:none;overflow:visible;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows,15),auto);gap:3px 14px;padding-right:0}
+    .sqlist>.colhead{display:none}
+    .sq{grid-template-columns:42px 1fr 22px auto;gap:5px;padding:1px 2px}
+    .sq .lbl{font-size:12px;padding:4px 0}
+    .sq input[type=text]{padding:4px 7px;font-size:13.5px}
+    .sq label{font-size:0;gap:0}
+    .sq label input{margin:0}
+    .ptag{grid-column:auto;margin:0;padding:0}
+    .ptag .cardbtn{padding:3px 6px;font-size:12px}
+    .ptag .cl{display:none}
+    /* poster side: compact export bar, poster fills the rest */
+    .preview{order:0;position:static;min-height:0;height:100%;display:flex;flex-direction:column;gap:10px}
+    .export{flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 12px}
+    .export .line{gap:6px}
+    .export .lbl-inline{min-width:0}
+    .export .line>span[style*="flex:1"]{display:none}
+    #layoutNote,#sizeNote{display:none}
+    .stage{flex:1;min-height:0;padding:12px}
+    #poster{max-height:100%;max-width:100%}
+    .appfoot{display:none}
+  }
+  .dk-only{display:none}
+  @media (min-width:821px){ .dk-only{display:inline} }
 </style>
 </head>
 <body>
@@ -243,47 +323,43 @@
       <summary><span class="sumtxt">Squares &amp; payments</span><span class="offtag">Hidden</span><button type="button" class="sw" role="switch" data-show="table" aria-checked="true" aria-label="Show Squares and payments on the poster" title="Show on poster"><span></span></button></summary>
       <div class="body">
         <div class="fmtpick">
-          <span class="lbl-inline" style="min-width:0">Table</span>
-          <div class="seg" id="segRows"></div>
+          <div class="fgroups" id="segRows"></div>
         </div>
-        <div class="hint" id="fmtDesc"></div>
-        <div class="stats" id="stats"></div>
+        <div class="progress" id="stats"></div>
         <div class="quick">
-          <label class="f">Quick add name
-            <input type="text" id="qaName" placeholder="Type a name" autocomplete="off">
-          </label>
-          <label class="f">Spots
-            <input type="number" id="qaCount" min="1" max="60" value="1">
-          </label>
-          <button class="btn primary" id="qaAdd">Add</button>
-        </div>
-        <div style="display:flex;gap:16px;flex-wrap:wrap">
-          <label class="check"><input type="checkbox" id="qaPaid"> Mark as paid ✓</label>
-          <label class="check"><input type="checkbox" id="qaRandom"> Random spots 🎲</label>
-        </div>
-        <div class="randbox">
-          <button class="btn primary" id="btnRandom">🎲 Pick a random spot</button>
-          <label class="check" style="font-size:12.5px"><input type="checkbox" id="randOpen" checked> Open spots only</label>
-          <div class="randres" id="randRes" aria-live="polite"></div>
+          <input type="text" id="qaName" placeholder="Type a buyer’s name…" autocomplete="off" aria-label="Buyer name">
+          <button class="btn primary" id="qaAdd">＋ Add</button>
         </div>
         <div class="plbox" id="playersBox" hidden>
-          <div class="plhead">🏒 Player pool draw <span class="hint">(18 rows · numbers 1–36)</span></div>
-          <div class="hint" id="plStatus">Loading rosters…</div>
-          <div class="plbtns">
-            <button class="btn primary" id="btnDrawPlayers">🎲 Draw players</button>
-            <label class="check" style="font-size:12.5px"><input type="checkbox" id="plGoalies"> Include goalies</label>
-          </div>
           <div class="plbtns">
             <button class="btn" id="btnBoardExport" disabled>📋 Export full board</button>
-            <span class="hint" id="boardHint"></span>
           </div>
+          <span class="hint" id="boardHint"></span>
           <div class="plimport" id="plImport" hidden>
             <div class="hint" id="plImportText"></div>
             <div class="plbtns" id="plImportBtns"></div>
             <input type="file" id="plFile" accept=".json,application/json" hidden>
           </div>
         </div>
-        <div class="hint">Quick add drops the name into the next open spot(s), or random open spots with 🎲 ticked. You can also click a name on the poster preview to tick or untick it.</div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="morebody">
+            <div class="hint" id="fmtDesc"></div>
+            <div class="optrow"><label class="f" style="flex-direction:row;align-items:center;gap:8px;margin:0">Spots per name
+              <input type="number" id="qaCount" min="1" max="60" value="1" style="width:64px"></label></div>
+            <label class="check"><input type="checkbox" id="qaPaid"> Mark new names as paid ✓</label>
+            <label class="check"><input type="checkbox" id="qaRandom"> Put new names in random open spots 🎲</label>
+            <div class="randbox">
+              <button class="btn small" id="btnRandom">🎲 Pick a random spot</button>
+              <label class="check" style="font-size:12.5px"><input type="checkbox" id="randOpen" checked> Open spots only</label>
+              <div class="randres" id="randRes" aria-live="polite"></div>
+            </div>
+            <div class="plmore" id="plMore" hidden>
+              <div class="hint" id="plStatus">Loading rosters…</div>
+            </div>
+            <div class="hint">Tip: tap a name on the poster preview to tick or untick Paid.</div>
+          </div>
+        </details>
         <div class="sqlist" id="sqlist"></div>
         <div class="line" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn small primary" id="btnOpenSpots">📋 Copy open spots</button>
@@ -307,6 +383,10 @@
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn primary" id="btnMatchup">🆚 Gameday poster</button>
           <span class="hint">A square matchup graphic of these two teams to post on Facebook.</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap" id="refreshRow" hidden>
+          <button class="btn" id="btnDrawPlayers">🔄 Refresh players</button>
+          <span class="hint">Players for the player pools are drawn automatically when you pick the teams and date.</span>
         </div>
         <div class="hint" id="logoHint">All 32 teams come with their 2025–26 logos built in. To use a different logo, click <b>Paste</b> or <b>Upload</b>; <b>Remove</b> goes back to the built-in one.</div>
       </div>
@@ -628,11 +708,17 @@ const MAX_SPOTS=60;
 const EMPTY_SQUARES = (n=30) => Array.from({length:n},()=>({name:'',paid:false}));
 const FORMATS = {
   15:{rows:15, cols:2, spots:30, numbered:false, defSecs:2, label:'15 rows', desc:'Seconds pool · 30 spots of 2 seconds (01/02 … 59/00) · two columns'},
-  18:{rows:18, cols:2, spots:36, numbered:true,  label:'18 rows', desc:'Player pool · 36 numbers (1–36), each drawn a random NHL player · two columns'},
+  18:{rows:18, cols:2, spots:36, numbered:true, players:true, goalies:false, label:'18 rows', desc:'Player pool · 36 numbers (1–36), each drawn a random NHL skater · two columns'},
+  19:{rows:19, cols:2, spots:38, numbered:true, players:true, goalies:true, label:'19 rows with goalie', desc:'Player pool with goalies · 38 numbers (1–38), each drawn a random NHL player, goalies included · two columns'},
   31:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, reverse:true, label:'30 reverse', desc:'Seconds pool · 59 spots · each second paired with its reverse on the clock (:01/:59) · :00/:30 and :30/:00 are one spot · two columns'},
   30:{rows:30, cols:2, spots:60, numbered:false, defSecs:1, label:'30 rows', desc:'Seconds pool · 60 spots of 1 second (:00 – :59) · two columns'},
 };
 const fmt = () => FORMATS[state.tableRows] || FORMATS[15];
+/* each player table (18, 19) keeps its own draw: state.players18 / state.players19 */
+const plRows = () => fmt().players ? state.tableRows : 18;
+const plKey = () => 'players'+plRows();
+const PL = () => state[plKey()];
+const plN = () => FORMATS[plRows()].spots;
 const setTag = () => (setsDB && setsDB.sets.length>1 && state.showSetName!==false) ? String(activeSet().name||'').toUpperCase() : '';
 const gameLine = () => [setTag(), fmtDateShort(state.date,state.time)].filter(Boolean).join(' · ');
 const revSec = i => i===0?30 : i===30?0 : 60-i;
@@ -1498,7 +1584,7 @@ function drawPoster(ctx,W,H,opts={}){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(state.decorations && th.deco!=='none') drawBackdrop(ctx,W,H,th);
   const F=fmt(), R=F.rows;
-  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,30:25,31:25}[state.tableRows]||38, maxRow={15:60,18:54,30:40,31:40}[state.tableRows]||60;
+  const topPad=isCompact()?28:44, botPad=18, gapT=14, minRow={15:38,18:34,19:32,30:25,31:25}[state.tableRows]||38, maxRow={15:60,18:54,19:52,30:40,31:40}[state.tableRows]||60;
   const showTable=state.show.table!==false, showFooter=state.show.headline!==false;
   let k=1, blocks, head, footH;
   const measure=kk=>{ blocks=buildBlocks(ctx,W,kk,th); footH=(showFooter&&state.footer.trim())?(isCompact()?58:84)*kk:20*kk;
@@ -1567,20 +1653,20 @@ function realLabel(i){ const n=2*i+1; return `${pad2(n)}/${pad2((n+1)%60)}`; }
 const sqlist=$('#sqlist');
 function buildSquares(){
   sqlist.innerHTML='';
-  const F=fmt();
+  const F=fmt(); sqlist.style.setProperty('--rows', F.cols===2 ? F.rows : F.spots);
   for(let i=0;i<F.spots;i++){
     if(i===0||(F.cols===2&&i===F.rows)){ const h=document.createElement('div'); h.className='colhead';
       h.textContent = F.cols===1 ? `All spots (${spotLabel(0)} – ${spotLabel(F.spots-1)})` : i===0 ? `Left column (${spotLabel(0)} – ${spotLabel(F.rows-1)})` : `Right column (${spotLabel(F.rows)} – ${spotLabel(F.spots-1)})`;
       sqlist.appendChild(h); }
     const row=document.createElement('div'); row.className='sq'; row.id='sq'+i;
-    row.innerHTML=`<div class="lbl">${spotLabel(i)}</div><input type="text" placeholder="Open spot" aria-label="Name for spot ${spotLabel(i)}"><label><input type="checkbox" aria-label="Paid ${spotLabel(i)}"> Paid</label>`;
+    row.innerHTML=`<div class="lbl">${spotLabel(i)}</div><input type="text" placeholder="Open spot" aria-label="Name for spot ${spotLabel(i)}"><label title="Paid"><input type="checkbox" aria-label="Paid ${spotLabel(i)}"> Paid</label>`;
     const [inp,chk]=row.querySelectorAll('input');
     inp.value=state.squares[i].name; chk.checked=state.squares[i].paid;
     inp.addEventListener('input',()=>{ setTimeout(()=>updateRowCard(i),0); state.squares[i].name=inp.value; if(!inp.value.trim()){ state.squares[i].paid=false; chk.checked=false; } mirrorPair(i); persist(); scheduleRender(); });
     inp.addEventListener('focus',()=>{ highlight=i; scheduleRender(); });
     inp.addEventListener('blur',()=>{ highlight=null; scheduleRender(); });
     chk.addEventListener('change',()=>{ setTimeout(()=>updateRowCard(i),0); if(chk.checked && !state.squares[i].name.trim()){ chk.checked=false; toast('Add a name first'); inp.focus(); return; } const wasPaid=state.squares[i].paid; state.squares[i].paid=chk.checked; mirrorPair(i); if(wasPaid && !chk.checked) onUnpaid(i); persist(); scheduleRender(); });
-    if(F.rows===18){ const t=document.createElement('div'); t.className='ptag'; t.innerHTML='<button class="btn small cardbtn" type="button">🏒 Show card</button>';
+    if(F.players){ const t=document.createElement('div'); t.className='ptag'; t.innerHTML='<button class="btn small cardbtn" type="button" title="Show card">🏒<span class="cl"> Show card</span></button>';
       t.querySelector('button').addEventListener('click',()=>openCard(i)); row.appendChild(t); }
     sqlist.appendChild(row);
     updateRowCard(i);
@@ -1590,9 +1676,10 @@ function syncSquareRow(i){ const row=$('#sq'+i); if(!row) return; const [inp,chk
 // the drawn player stays hidden until that spot is marked paid
 const spotPaid = i => !!(state.squares[i]?.paid && state.squares[i]?.name.trim());
 function updateRowCard(i){ setTimeout(()=>typeof updateBoardBtn==='function'&&updateBoardBtn(),0); const t=document.querySelector('#sq'+i+' .ptag'); if(!t) return;
-  t.hidden = !(fmt().rows===18 && state.players18?.list?.[i] && spotPaid(i) && drawMatches(state.players18)); }
+  t.hidden = !(fmt().players && PL()?.list?.[i] && spotPaid(i) && drawMatches(PL())); }
 function syncAllSquares(){ for(let i=0;i<MAX_SPOTS;i++) syncSquareRow(i); }
 function focusSquare(i){
+  if(document.body.dataset.mtab && document.body.dataset.mtab!=='table') document.querySelector('.mtabs button[data-mtab=table]')?.click();
   const det=sqlist.closest('details'); det.open=true;
   const row=$('#sq'+i); row.scrollIntoView({block:'center',behavior:'smooth'}); row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'),1200);
   row.querySelector('input[type=text]').focus({preventScroll:true});
@@ -1601,9 +1688,10 @@ function renderStats(){
   const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
   const price=Number(state.price)||0;
   const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
-  $('#stats').innerHTML=`<span class="pill">${taken} / ${N} spots taken</span><span class="pill">${N-taken} open</span>`+
-    `<span class="pill ok">✓ ${paid} paid · ${money(paid*price)}</span><span class="pill">Owing: ${money((taken-paid)*price)}</span><span class="pill">Full board: ${money(N*price)}</span>`+
-    (hidden?`<span class="pill" style="background:#fff3c4;border-color:#f0d58c" title="These names are kept and come back if you switch to the 18-row table">${hidden} name${hidden>1?'s':''} in spots ${N+1}–36 hidden</span>`:'');
+  const owe=taken-paid;
+  $('#stats').innerHTML=`<div class="bar" title="Green = paid, yellow = not paid yet"><i class="p" style="width:${N?paid/N*100:0}%"></i><i class="u" style="width:${N?owe/N*100:0}%"></i></div>`+
+    `<div class="ptxt"><span>${taken} of ${N} taken</span><span class="dk-only" style="color:var(--muted);font-weight:600">☑ = paid</span><span class="ok">✓ ${money(paid*price)} paid</span>${owe?`<span class="owe">${owe} not paid · ${money(owe*price)}</span>`:''}<span style="color:var(--muted);font-weight:600" title="Money if every spot is sold">Full: ${money(N*price)}</span></div>`+
+    (hidden?`<span class="pill" style="background:#fff3c4;border-color:#f0d58c" title="These names are kept and come back if you switch back to the bigger table">${hidden} name${hidden>1?'s':''} in spots ${N+1}–36 hidden</span>`:'');
 }
 $('#qaAdd').addEventListener('click',()=>{
   const name=$('#qaName').value.trim(); let n=Math.max(1,Math.min(MAX_SPOTS,parseInt($('#qaCount').value)||1)); const paid=$('#qaPaid').checked;
@@ -1847,6 +1935,7 @@ function bindFields(){
     const k=el.dataset.key;
     if(el.type==='checkbox') el.checked=!!state[k]; else el.value=state[k]??'';
     if(el._bound) return; el._bound=true;
+    if(k==='date') el.addEventListener('change',()=>setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0));
     el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',()=>{
       if(el.type==='checkbox') state[k]=el.checked;
       else if(el.type==='number') state[k]= el.value===''? 0 : Number(el.value);
@@ -1859,11 +1948,13 @@ function bindFields(){
 /* ===================== SIZE / SCALE ===================== */
 function buildRowsSeg(){
   const seg=$('#segRows');
-  seg.innerHTML=[15,18,30,31].map(k=>[String(k),FORMATS[k]]).map(([k,f])=>`<button data-rows="${k}" aria-pressed="${String(state.tableRows)===k}" title="${f.desc}">${f.label}</button>`).join('');
+  const btns=ks=>ks.map(k=>[String(k),FORMATS[k]]).map(([k,f])=>`<button data-rows="${k}" aria-pressed="${String(state.tableRows)===k}" title="${f.desc}">${f.label}</button>`).join('');
+  seg.innerHTML=`<div class="fgrp"><span class="fglbl">⏱ Seconds</span><div class="seg">${btns([15,30,31])}</div></div><div class="fgrp"><span class="fglbl">🏒 Players</span><div class="seg">${btns([18,19])}</div></div>`;
   seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTableRows(Number(b.dataset.rows))));
   updateRowsSeg();
 }
 function updateRowsSeg(){
+  const qk=document.querySelector('.quick'); if(qk) qk.style.display = fmt().players ? 'none' : '';
   $('#segRows').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.rows)===state.tableRows));
   $('#fmtDesc').textContent=fmt().desc + (fmt().numbered ? ' — the price line drops “for 2 seconds”.' : '.') + ' Each table format keeps its own list of names.';
   const sec=document.querySelector('[data-key=seconds]'); if(sec){ sec.disabled=!!fmt().numbered; sec.title=fmt().numbered?'Not used with numbered spots':''; if(document.activeElement!==sec) sec.value=state.seconds; }
@@ -1874,6 +1965,7 @@ const boardHasNames = n => (state.boards[n]||[]).some(q=>q.name.trim());
 const secKind = n => n===15 ? 2 : (n===30||n===31) ? 1 : 0;
 function convertBoard(from,to){
   const src=state.boards[from], out=EMPTY_SQUARES(FORMATS[to].spots);
+  if(FORMATS[from].players && FORMATS[to].players){ for(let i=0;i<out.length;i++) if(src[i]) out[i]={...src[i]}; return out; }
   if(secKind(from)===1 && secKind(to)===1) return src.map(q=>({...q}));
   if(from===31) from=30; if(to===31) to=30;
   for(let i=0;i<30;i++){ const a=2*i+1, b=(2*i+2)%60;
@@ -1884,7 +1976,7 @@ function convertBoard(from,to){
   return out;
 }
 function copyBoard(from,to){ state.boards[to]=convertBoard(from,to); if(state.tableRows===to){ state.squares=state.boards[to]; fixPairs(); buildSquares(); } persist(); render(); }
-function copySource(){ const n=state.tableRows; const prefs={15:[30,31],30:[15,31],31:[30,15]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
+function copySource(){ const n=state.tableRows; const prefs={15:[30,31],30:[15,31],31:[30,15],18:[19],19:[18]}[n]||[]; return prefs.find(k=>boardHasNames(k))||null; }
 function updateCopyBtn(){
   const b=$('#btnCopyBoard'); if(!b) return; const other=copySource();
   b.hidden = !other;
@@ -1898,8 +1990,9 @@ $('#btnCopyBoard').addEventListener('click',()=>{
 function setTableRows(n){
   if(state.tableRows===n) return;
   const prev=state.tableRows; let filled=false;
-  if(secKind(prev) && secKind(n) && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
-  state.tableRows=n; state.squares=state.boards[n]; fixPairs(); setTimeout(refreshPlayersBox,0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
+  const sameKind=(secKind(prev)&&secKind(n)) || (FORMATS[prev].players&&FORMATS[n].players);
+  if(sameKind && !boardHasNames(n) && boardHasNames(prev)){ state.boards[n]=convertBoard(prev,n); filled=true; }
+  state.tableRows=n; state.squares=state.boards[n]; fixPairs(); setTimeout(()=>{ refreshPlayersBox(); autoRedraw(); },0); if(FORMATS[n].defSecs) state.seconds=FORMATS[n].defSecs; buildSquares(); updateRowsSeg(); updateCopyBtn(); persist(); render();
   toast(filled ? `${FORMATS[n].label}: filled in from the ${FORMATS[prev].label} table ✓` : `Table: ${FORMATS[n].label} · ${FORMATS[n].desc}`, filled?3500:2600);
 }
 function updateLayoutSeg(){
@@ -2084,15 +2177,15 @@ const fmtWhen=iso=>{ try{ return new Date(iso).toLocaleDateString(undefined,{mon
 
 let plImportTeam=null;
 async function refreshPlayersBox(){
-  const box=$('#playersBox'); if(!box) return; box.hidden = state.tableRows!==18; if(box.hidden) return; updateBoardBtn();
+  const box=$('#playersBox'); if(!box) return; box.hidden = !fmt().players; const rr=$('#refreshRow'); if(rr) rr.hidden=box.hidden; const pm=$('#plMore'); if(pm) pm.hidden=box.hidden; if(box.hidden) return; updateBoardBtn();
   $('#plStatus').textContent='Loading rosters…';
   const teams=[state.away,state.home], R=await Promise.all(teams.map(getRoster));
   const missing=teams.filter((t,i)=>!R[i]);
   const parts=teams.map((t,i)=>{ const inf=rosterInfo[t]||{}; if(!R[i]) return `${TEAM[t].name}: no roster yet`;
     const n=R[i].length; return `${TEAM[t].name}: ${n} players ${inf.src==='live'?'(live from NHL.com)':inf.updated?`(NHL.com roster, ${fmtWhen(inf.updated)})`:''}`; });
-  const P=state.players18; const drawnFor = P && P.teams ? P.teams.join(' & ') : '';
+  const P=PL(); const drawnFor = P && P.teams ? P.teams.join(' & ') : '';
   let st=parts.join(' · ');
-  if(P && P.list?.some(Boolean)){ st+= !drawMatches(P) ? ` — ⚠ current players were drawn for ${drawnFor.replace(/[A-Z]{3}/g,a=>TEAM[a]?.name||a)}; draw again for these teams.` : ' — players drawn ✓'; }
+  if(P && P.list?.some(Boolean)){ st+= !drawMatches(P) ? ` — ⚠ current players were drawn for ${drawnFor.replace(/[A-Z]{3}/g,a=>TEAM[a]?.name||a)}; drawing again for this game…` : ' — players drawn ✓'; }
   $('#plStatus').textContent=st+' Cards stay hidden until a spot is marked paid.';
   
   $('#btnDrawPlayers').disabled=missing.length===2;
@@ -2113,18 +2206,20 @@ $('#plFile').addEventListener('change',e=>{
 });
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 // a draw belongs to one matchup (order doesn't matter, so swapping sides keeps it)
-const drawMatches = P => !!(P && P.teams && [...P.teams].sort().join()===[state.away,state.home].sort().join());
+function drawMatches(P){ return !!(P && P.teams && [...P.teams].sort().join()===[state.away,state.home].sort().join() && (P.date===undefined || P.date===(state.date||''))); }
 let autoRedrawBusy=false;
 async function autoRedraw(){
-  const P=state.players18; if(autoRedrawBusy || !P || !P.list?.some(Boolean) || drawMatches(P)) return;
-  autoRedrawBusy=true; try{ await drawPlayers(true); } finally{ autoRedrawBusy=false; }
+  const P=PL(), has=!!(P && P.list?.some(Boolean));
+  if(autoRedrawBusy || (has && drawMatches(P))) return;
+  if(!state.away || !state.home || state.away===state.home) return;
+  autoRedrawBusy=true; try{ await drawPlayers(has ? true : 'first'); } finally{ autoRedrawBusy=false; }
 }
 /* Anti-cheat for the 18-row player draw: the first time a paid number is unticked, that number gets a
    different player (same team, not already on the board), so the revealed player can't be kept without paying.
    Each number gets that one redraw only — ticking and unticking again keeps the same player. */
 async function onUnpaid(i){
-  const P=state.players18; if(fmt().rows!==18 || !P || !P.list?.[i] || !drawMatches(P)) return;
-  P.rerolled = P.rerolled || Array(36).fill(false);
+  const P=PL(); if(!fmt().players || !P || !P.list?.[i] || !drawMatches(P)) return;
+  P.rerolled = P.rerolled || Array(P.list.length).fill(false);
   if(P.rerolled[i]){ toast(`Number ${i+1} keeps its player — it can only be redrawn once`,3500); updateRowCard(i); return; }
   P.rerolled[i]=true; persist();            // lock first, so quick repeated toggles can't sneak in a second redraw
   const cur=P.list[i], team=cur.team, R=await getRoster(team);
@@ -2140,20 +2235,22 @@ async function onUnpaid(i){
 function buildSquaresKeepScroll(){ const pn=document.querySelector('.panel'), sl=$('#sqlist'); const a=pn?.scrollTop, b=sl?.scrollTop; buildSquares(); if(pn) pn.scrollTop=a; if(sl) sl.scrollTop=b; }
 async function drawPlayers(auto){
   const teams=[state.away,state.home]; const R=await Promise.all(teams.map(getRoster));
-  const goalies=$('#plGoalies').checked;
-  const pools=R.map((r,i)=>shuffle((r||[]).filter(p=>goalies||!p.goalie).map(p=>({...p,team:teams[i]}))));
-  // if skaters run short, top up with goalies
-  R.forEach((r,i)=>{ if(pools[i].length<18 && !goalies) pools[i].push(...shuffle((r||[]).filter(p=>p.goalie).map(p=>({...p,team:teams[i]})))); });
-  let picks=[...pools[0].slice(0,18),...pools[1].slice(0,18)];
-  const spare=[...pools[0].slice(18),...pools[1].slice(18)]; while(picks.length<36 && spare.length) picks.push(spare.shift());
+  const F=FORMATS[plRows()], N=F.spots, per=F.rows, goalies=!!F.goalies;
+  const pools=R.map((r,i)=>{ const all=(r||[]).map(p=>({...p,team:teams[i]})), g=shuffle(all.filter(p=>p.goalie)), sk=shuffle(all.filter(p=>!p.goalie));
+    // with goalies: each team's goalies (up to 2) are always in the draw; otherwise skaters only, topped up with goalies if short
+    return goalies ? [...g.slice(0,2),...sk,...g.slice(2)] : [...sk,...g]; });
+  let picks=[...pools[0].slice(0,per),...pools[1].slice(0,per)];
+  const spare=[...pools[0].slice(per),...pools[1].slice(per)]; while(picks.length<N && spare.length) picks.push(spare.shift());
   if(!picks.length){ toast('No rosters available for these teams yet'); return; }
   shuffle(picks);
-  state.players18={teams, drawn:new Date().toISOString(), goalies, list:Array.from({length:36},(_,i)=>picks[i]||null), rerolled:Array(36).fill(false)};
+  state[plKey()]={teams, date:state.date||'', drawn:new Date().toISOString(), goalies, list:Array.from({length:N},(_,i)=>picks[i]||null), rerolled:Array(N).fill(false)};
   persist(); buildSquares(); refreshPlayersBox(); updateBoardBtn(); render();
-  toast(auto===true ? `New game: players redrawn for ${teamFull(state.away)} vs ${teamFull(state.home)} 🎲` : `Players drawn for numbers 1–${Math.min(36,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
+  if(auto==='first'){ if(fmt().players) toast(`Players drawn for ${teamFull(state.away)} vs ${teamFull(state.home)} 🎲`,3000); return; }
+  if(auto===true && !fmt().players) return;
+  toast(auto===true ? `New game: players redrawn for ${teamFull(state.away)} vs ${teamFull(state.home)} 🎲` : `Players refreshed for numbers 1–${Math.min(N,picks.length)} 🎲 — each card unlocks when that spot is paid`,4000);
 }
 $('#btnDrawPlayers').addEventListener('click',()=>{
-  const P=state.players18; if(P && P.list?.some(Boolean)) askConfirm('Draw new players?','Every number 1–36 gets a new random player. Names of the people who bought spots stay the same.',()=>drawPlayers(false)); else drawPlayers(false); });
+  const P=PL(); if(P && P.list?.some(Boolean)) askConfirm('Refresh players?',`Every number 1–${plN()} gets a new random player from the current rosters. Names of the people who bought spots stay the same.`,()=>drawPlayers(false)); else drawPlayers(false); });
 
 /* ---- jersey card ---- */
 function jerseyPath(c,x,y,w,h){ const P=(a,b)=>[x+a*w,y+b*h]; c.beginPath();
@@ -2196,7 +2293,7 @@ function drawPlayerCard(c,W,H,spot,p){
 }
 let cardIdx=0;
 function drawTicket(cv,i){
-  const P=state.players18, x=cv.getContext('2d'), W=cv.width, CH=900, H=cv.height;
+  const P=PL(), x=cv.getContext('2d'), W=cv.width, CH=900, H=cv.height;
   drawPlayerCard(x,W,CH,i,P.list[i]);
   // buyer band: who bought this number, paid, and which game
   const q=state.squares[i]||{}, who=(q.name||'').trim(), p=P.list[i], t=TEAM[p?.team]||{c1:'#2f2d33'};
@@ -2211,35 +2308,36 @@ function drawTicket(cv,i){
   x.globalAlpha=.92; fs=28; x.font=`600 ${fs}px ${OS}`; while(x.measureText(game).width>W*0.9 && fs>12){ fs--; x.font=`600 ${fs}px ${OS}`; }
   x.fillText(game,W/2,CH+108); if(when){ x.font=`600 24px ${OS}`; x.fillText(when,W/2,CH+146); } x.globalAlpha=1;
 }
-function openCard(i){ const P=state.players18; if(!P || fmt().rows!==18) return; i=(i+36)%36; if(!spotPaid(i) || !P.list[i] || !drawMatches(P)) return; cardIdx=i; drawTicket($('#bigCard'),cardIdx);
+function openCard(i){ const P=PL(); if(!P || !fmt().players) return; const NN=P.list.length; i=(i+NN)%NN; if(!spotPaid(i) || !P.list[i] || !drawMatches(P)) return; cardIdx=i; drawTicket($('#bigCard'),cardIdx);
   const q=state.squares[cardIdx]||{}, who=(q.name||'').trim();
   $('#cardFor').textContent = who ? `Send this to ${who} — Share opens Messenger, texts and other apps on your phone.` : '';
   $('#cardModal').classList.add('open'); }
-const stepPaid=d=>{ for(let k=1;k<=36;k++){ const j=((cardIdx+d*k)%36+36)%36; if(spotPaid(j)&&state.players18?.list?.[j]) return openCard(j); } };
+const stepPaid=d=>{ const NN=plN(); for(let k=1;k<=NN;k++){ const j=((cardIdx+d*k)%NN+NN)%NN; if(spotPaid(j)&&PL()?.list?.[j]) return openCard(j); } };
 $('#cardPrev').addEventListener('click',()=>stepPaid(-1));
 $('#cardNext').addEventListener('click',()=>stepPaid(1));
-const cardName=(i,ext='png')=>{ const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); const p=state.players18?.list[i], who=(state.squares[i]?.name||'').trim();
+const cardName=(i,ext='png')=>{ const slug=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); const p=PL()?.list[i], who=(state.squares[i]?.name||'').trim();
   return ['number-'+(i+1), who&&slug(who), p&&slug(p.first+' '+p.last)].filter(Boolean).join('_')+'.'+ext; };
 async function cardBlob(fmt){ const cv=$('#bigCard'); if(fmt==='jpg'){ const c=document.createElement('canvas'); c.width=cv.width; c.height=cv.height; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(cv,0,0); return canvasBlob(c,'image/jpeg',0.93); } return canvasBlob(cv,'image/png'); }
 $('#cardSave').addEventListener('click',async()=>saveBlob(await cardBlob('png'),cardName(cardIdx,'png')));
 $('#cardSaveJpg').addEventListener('click',async()=>saveBlob(await cardBlob('jpg'),cardName(cardIdx,'jpg')));
 $('#cardCopy').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('Card copied'); }catch(e){ toast('Copying images isn’t allowed here — use Save image'); } });
 if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'p.png',{type:'image/png'})]})) $('#cardShare').hidden=false; }catch(e){} }
-$('#cardShare').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); const who=(state.squares[cardIdx]?.name||'').trim(), pl=state.players18.list[cardIdx]; await navigator.share({files:[new File([b],cardName(cardIdx),{type:'image/png'})], text: `${who?who+', your':'Your'} number ${cardIdx+1} is ${pl.first} ${pl.last} #${pl.num??''} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
+$('#cardShare').addEventListener('click',async()=>{ try{ const b=await canvasBlob($('#bigCard'),'image/png'); const who=(state.squares[cardIdx]?.name||'').trim(), pl=PL().list[cardIdx]; await navigator.share({files:[new File([b],cardName(cardIdx),{type:'image/png'})], text: `${who?who+', your':'Your'} number ${cardIdx+1} is ${pl.first} ${pl.last} #${pl.num??''} 🏒`}); }catch(e){ if(e.name!=='AbortError') toast('Sharing isn’t available here'); } });
 
 
 
 /* ===================== FULL BOARD EXPORT (18 rows) ===================== */
-const boardFull = () => fmt().rows===18 && state.squares.slice(0,36).every(q=>q.name.trim());
+function boardFull(){ return !!fmt().players && state.squares.slice(0,plN()).every(q=>q.name.trim()); }
 function updateBoardBtn(){
-  const b=$('#btnBoardExport'); if(!b) return; const P=state.players18, n=state.squares.slice(0,36).filter(q=>q.name.trim()).length;
+  const b=$('#btnBoardExport'); if(!b) return; const P=PL(), n=state.squares.slice(0,plN()).filter(q=>q.name.trim()).length;
   const ok = boardFull() && P && P.list?.some(Boolean) && drawMatches(P);
   b.disabled=!ok;
-  $('#boardHint').textContent = ok ? '' : !(P && P.list?.some(Boolean)) ? 'Draw players first.' : `Available when all 36 spots have names (${n}/36).`;
+  $('#boardHint').textContent = ok ? '' : !(P && P.list?.some(Boolean)) ? 'Players are being drawn…' : `Available when all ${plN()} spots have names (${n}/${plN()}).`;
 }
 function drawBoard(cv){
-  const P=state.players18, W=1080, x=cv.getContext('2d'), rowH=66, top=250, colW=(W-60-20)/2;
-  const H=top+18*rowH+70; cv.width=W; cv.height=H;
+  const P=PL(), W=1080, x=cv.getContext('2d'), rowH=66, top=250, colW=(W-60-20)/2;
+  const NR=FORMATS[plRows()].rows, NN=NR*2;
+  const H=top+NR*rowH+70; cv.width=W; cv.height=H;
   x.fillStyle='#fff'; x.fillRect(0,0,W,H);
   // header
   x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#111';
@@ -2250,8 +2348,8 @@ function drawBoard(cv){
   x.fillStyle='#555'; x.font=`600 24px ${OS}`; x.fillText(gameLine(),W/2,182);
   x.fillStyle='#777'; x.font=`600 20px ${OS}`; x.fillText('Number · Buyer · Player',W/2,220);
   // rows
-  for(let i=0;i<36;i++){
-    const col=i<18?0:1, r=i%18, X=30+col*(colW+20), Y=top+r*rowH, q=state.squares[i], p=P.list[i], paid=q.paid && q.name.trim();
+  for(let i=0;i<NN;i++){
+    const col=i<NR?0:1, r=i%NR, X=30+col*(colW+20), Y=top+r*rowH, q=state.squares[i], p=P.list[i], paid=q.paid && q.name.trim();
     const t=TEAM[p?.team]||{c1:'#666'}, tc= lum(t.c1)>0.7 ? '#333' : t.c1;
     x.fillStyle= r%2 ? '#f6f6f8' : '#ffffff'; x.fillRect(X,Y,colW,rowH);
     x.strokeStyle='#e3e3e8'; x.lineWidth=1; x.strokeRect(X+.5,Y+.5,colW-1,rowH-1);
@@ -2268,8 +2366,8 @@ function drawBoard(cv){
     if(paid) drawCheck(x,X+colW-44,Y+rowH/2-15,30,'#00B050');
   }
   x.textAlign='center'; x.fillStyle='#888'; x.font=`600 20px ${OS}`;
-  const paidN=state.squares.slice(0,36).filter(q=>q.paid&&q.name.trim()).length;
-  x.fillText(`${paidN} of 36 paid${state.footer.trim()&&state.show?.headline!==false?' · '+state.footer.trim():''}`,W/2,H-34);
+  const paidN=state.squares.slice(0,NN).filter(q=>q.paid&&q.name.trim()).length;
+  x.fillText(`${paidN} of ${NN} paid${state.footer.trim()&&state.show?.headline!==false?' · '+state.footer.trim():''}`,W/2,H-34);
 }
 $('#btnBoardExport').addEventListener('click',()=>{ if($('#btnBoardExport').disabled) return; drawBoard($('#boardCanvas')); $('#boardModal').classList.add('open'); });
 const boardName=ext=>`player-board-${state.away}-vs-${state.home}-${state.date||'game'}.${ext}`.toLowerCase();
@@ -2474,7 +2572,7 @@ function switchSet(id){
 function nextSetName(){ let n=setsDB.sets.length+1; const names=new Set(setsDB.sets.map(x=>x.name)); while(names.has('Set '+n)) n++; return 'Set '+n; }
 function addSet(copyNames){
   saveSets(); const base=JSON.parse(JSON.stringify(state));
-  if(!copyNames){ for(const k of Object.keys(FORMATS)) base.boards[k]=EMPTY_SQUARES(FORMATS[k].spots); base.squares=base.boards[base.tableRows]; base.players18=null; }
+  if(!copyNames){ for(const k of Object.keys(FORMATS)) base.boards[k]=EMPTY_SQUARES(FORMATS[k].spots); base.squares=base.boards[base.tableRows]; base.players18=null; base.players19=null; }
   const id=newSetId(); setsDB.sets.push({id, name: copyNames ? `${activeSet().name} copy` : nextSetName(), created:new Date().toISOString(), state:base});
   switchSet(id);
 }
@@ -2542,20 +2640,24 @@ $('#btnRandom').addEventListener('click',()=>{
     document.querySelectorAll('.mtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mtab===t)); panel.scrollTop=0; }
   function markOff(){ document.querySelectorAll('.mtabs button').forEach(b=>{ const k=b.dataset.mtab; b.classList.toggle('off', k!=='export' && state.show && state.show[k]===false); }); }
   function apply(){
-    if(mq.matches){ if(exportBox.parentElement!==panel) panel.appendChild(exportBox); document.querySelectorAll('.panel>details.card').forEach(d=>d.open=true); setTab(tab); }
-    else { if(exportBox.parentElement!==preview) preview.insertBefore(exportBox, preview.firstChild); delete document.body.dataset.mtab; }
+    if(mq.matches){ const nav=document.querySelector('.mtabs'); if(nav && nav.parentElement===panel) document.querySelector('.appfoot').before(nav);
+      if(exportBox.parentElement!==panel) panel.appendChild(exportBox); document.querySelectorAll('.panel>details.card').forEach(d=>d.open=true); setTab(tab); }
+    else { if(exportBox.parentElement!==preview) preview.insertBefore(exportBox, preview.firstChild);
+      const nav=document.querySelector('.mtabs'), sb=document.querySelector('.setbar'); if(nav && nav.parentElement!==panel) sb.after(nav);
+      document.querySelectorAll('.panel>details.card').forEach(d=>d.open=true);
+      if(tab==='export') tab='table'; setTab(tab); }
     markOff();
   }
   document.querySelectorAll('.mtabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.mtab)));
-  // on phones the section headers don't collapse
-  document.querySelectorAll('details.card>summary').forEach(sm=>sm.addEventListener('click',e=>{ if(mq.matches && !e.target.closest('.sw')) e.preventDefault(); }));
+  // section headers don't collapse: each section has its own tab
+  document.querySelectorAll('details.card>summary').forEach(sm=>sm.addEventListener('click',e=>{ if(!e.target.closest('.sw')) e.preventDefault(); }));
   document.querySelectorAll('.sw[data-show]').forEach(b=>b.addEventListener('click',()=>setTimeout(markOff,0)));
   (mq.addEventListener? mq.addEventListener('change',apply) : mq.addListener(apply));
   apply();
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.14.0';
+const APP_VERSION='2.18.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

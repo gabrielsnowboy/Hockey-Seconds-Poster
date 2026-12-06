@@ -10,7 +10,8 @@ SecondSpots makes posters for **hockey seconds pools** and **hockey player pools
 - 🎲 Pick a random spot, or drop a buyer's name into random open spots
 - Choose a table format:
   - **15 rows** (seconds pool): 30 spots of 2 seconds (01/02 … 59/00) in two columns
-  - **18 rows** (player pool): 36 numbers (1–36) in two columns, each drawn a random NHL player
+  - **18 rows** (player pool): 36 numbers (1–36) in two columns, each drawn a random NHL skater
+  - **19 rows with goalie** (player pool): 38 numbers (1–38) in two columns, goalies included (each team's goalies are always in the draw)
   - **30 rows** (seconds pool): 60 spots of 1 second (:00 – :59) in two columns
   - **30 reverse** (seconds pool): the same 60 spots, each paired with its reverse on the clock (:01/:59, :02/:58 … :00/:30); :00/:30 and :30/:00 are the same pair, so they always share one buyer and count as one spot (59 spots)
   - Each format keeps its own list of names; switching from 15 to 30 rows (or back) fills the empty table in automatically, and **⇄ Copy names** copies them across anytime
@@ -62,7 +63,7 @@ and change it to your full address, for example:
 
 ## Player draw (18-row table)
 
-On the **18 rows** table, open **Squares & payments → 🏒 Player draw** and press **🎲 Draw players**. Each number 1–36 gets a random player, 18 from each selected team (skaters only unless you tick *Include goalies*). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in four layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing to a different matchup redraws the players for the new teams automatically (buyers and Paid ticks stay); changing only the date or swapping sides keeps the draw.
+Players are drawn automatically as soon as you pick the teams and game date: each number on the **Players** tables (18 rows, or 19 rows with goalie) gets a random player, 18 from each selected team (skaters only on 18 rows; the **19 rows with goalie** table draws 19 per team with each team's goalies always included). The players stay hidden: a spot's **🏒 Show card** button only appears once that spot is ticked **Paid**. The card shows the spot number, a jersey in team colours with the player's last name and sweater number, the full name, and the buyer's name with the game — ready to **Share**, save as PNG/JPG or copy and send to the buyer. To stop anyone fishing for a better player, unticking **Paid** on a number gives it a new player from the same team — once. After that the number is locked to that player, however many times Paid is ticked and unticked. When all 36 spots have names, **📋 Export full board** makes one image of every number with its buyer and player (unpaid numbers show 🔒 until paid) — share it or save it as PNG, JPG or PDF. **🆚 Gameday poster** (under **Game & teams**, for every table size) makes a Facebook-ready graphic of the two teams in four layouts — Torn + splash, Diagonal (with faint logo watermarks), Corner split and Laurel (white with a wreathed VS) — with each team in its home colours or away white — always as a square 1080 × 1080 gameday post. Changing the teams or the game date redraws the players automatically (buyers and Paid ticks stay); swapping sides keeps the draw. To get a new random lineup for the same game, press **🔄 Refresh players** under **Game & teams**.
 
 ### Rosters update themselves every night
 
@@ -85,6 +86,10 @@ If rosters can't be loaded (for example in the claude.ai preview), the app shows
 
 After the first visit, the app also works **offline**.
 
+## On a computer
+
+Everything fits on one screen: the editor is on the left with tabs for **Squares**, **Game**, **Prizes** and **Style**, and the poster with the export buttons is on the right. Names are listed in two columns, like the poster, and the ☑ box beside each name is Paid. Only the editor scrolls when a table is too long for the screen; the poster always stays in view.
+
 ## On a phone
 
 Phone layout: the poster stays at the top of the screen and a tab bar at the bottom switches between **Squares**, **Game**, **Prizes**, **Style** and **Export**, so you see every change without scrolling the page. A crossed-out tab means that part is hidden on the poster.
@@ -98,7 +103,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v2.14.0';` to a new number, for example `'v2.14.1'`.
+2. Open `sw.js` and change `const VERSION = 'v2.18.1';` to a new number, for example `'v2.18.2'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
