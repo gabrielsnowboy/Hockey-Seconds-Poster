@@ -3,6 +3,7 @@
 Make "hockey seconds" fundraiser posters in your browser:
 
 - Add names and tick who has paid ✓
+- 🎲 Pick a random spot, or drop a buyer's name into random open spots
 - Choose a table format:
   - **15 rows**: 30 spots of 2 seconds (01/02 … 59/00) in two columns
   - **18 rows**: 36 numbered spots (1–36) in two columns
@@ -62,6 +63,10 @@ and change it to your full address, for example:
 
 After the first visit, the app also works **offline**.
 
+## On a phone
+
+Phone layout: the poster stays at the top of the screen and a tab bar at the bottom switches between **Squares**, **Game**, **Prizes**, **Style** and **Export**, so you see every change without scrolling the page. A crossed-out tab means that part is hidden on the poster.
+
 ## Keeping your work
 
 - The app saves your board and logos in the browser automatically.
@@ -70,7 +75,7 @@ After the first visit, the app also works **offline**.
 ## Updating the app later
 
 1. Upload the new `index.html` to the repository (it replaces the old one).
-2. Open `sw.js` and change `const VERSION = 'v1.9.2';` to a new number, for example `'v1.9.3'`.
+2. Open `sw.js` and change `const VERSION = 'v2.1.0';` to a new number, for example `'v2.1.1'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Files
