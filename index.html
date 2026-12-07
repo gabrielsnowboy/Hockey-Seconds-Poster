@@ -1767,7 +1767,16 @@ function drawPoster(ctx,W,H,opts={}){
 }
 
 /* ===================== RENDER / PREVIEW ===================== */
-const cv=$('#poster'); const cctx=cv.getContext('2d');
+let cv=$('#poster'); let cctx=cv.getContext('2d');
+/* Phones: the preview is drawn at a lower resolution (it's shown small anyway) to save graphics memory.
+   Exports are always drawn separately at full size. */
+const previewScale = () => (window.innerWidth<=820 ? 0.6 : 1);
+let PS=1;
+/* If the phone shuts the preview's drawing area down (Chrome shows a sad-face icon), swap in a fresh one. */
+function posterDead(){ try{ return !cctx || (cctx.isContextLost && cctx.isContextLost()); }catch(e){ return true; } }
+function freshPoster(){
+  const n=document.createElement('canvas'); n.id='poster'; n.className=cv.className; n.setAttribute('aria-label',cv.getAttribute('aria-label')||'Poster preview');
+  cv.replaceWith(n); cv=n; cctx=cv.getContext('2d'); bindPosterEvents(cv); }
 let rq=null, highlight=null;
 function scheduleRender(){ if(rq) return; rq=requestAnimationFrame(()=>{ rq=null; render(); }); }
 function updateThemeHints(){
@@ -1778,32 +1787,40 @@ function updateThemeHints(){
 function render(){
   updateThemeHints();
   const sz=SIZES[state.size]||SIZES.poster; if(!SIZES[state.size]) state.size='poster';
-  if(cv.width!==sz.w||cv.height!==sz.h){ cv.width=sz.w; cv.height=sz.h; }
-  try{ drawPoster(cctx,sz.w,sz.h,{highlight}); render._fails=0; }
+  if(posterDead()) freshPoster();
+  PS=previewScale(); const pw=Math.round(sz.w*PS), ph=Math.round(sz.h*PS);
+  if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  try{ cctx.setTransform(PS,0,0,PS,0,0); drawPoster(cctx,sz.w,sz.h,{highlight}); cctx.setTransform(1,0,0,1,0,0); render._fails=0;
+       if(posterDead()) throw new Error('drawing area lost'); }
   catch(e){ console.error('Poster drawing failed',e);            // try again shortly instead of leaving a blank poster
-    render._fails=(render._fails||0)+1; if(render._fails<4) setTimeout(render,250*render._fails); }
+    render._fails=(render._fails||0)+1; if(render._fails>=2) { try{ freshPoster(); }catch(_){} } if(render._fails<5) setTimeout(render,250*render._fails); }
   try{ renderStats(); refreshBanner(); }catch(e){ console.error(e); }
 }
 /* Phones can wipe a canvas while the app is in the background (or when memory runs low) without telling the page.
    Redraw whenever that may have happened, so the preview never stays blank. */
-cv.addEventListener('contextrestored',()=>render());
-cv.addEventListener('contextlost',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(render,60); });
 window.addEventListener('pageshow',()=>setTimeout(render,60));
 window.addEventListener('focus',()=>setTimeout(render,60));
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>render());
 window.addEventListener('load',()=>setTimeout(render,100));
 /* last safety net: if the preview is still blank shortly after opening, draw it again */
-setTimeout(()=>{ try{ const d=cctx.getImageData(0,0,cv.width,Math.min(cv.height,400)).data; let ink=0; for(let i=0;i<d.length;i+=4*61){ if(d[i]<235||d[i+1]<235||d[i+2]<235){ ink++; if(ink>3) break; } } if(ink<=3) render(); }catch(e){ render(); } },1500);
-function canvasPoint(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; }
+setInterval(()=>{ if(document.visibilityState==='visible' && posterDead()) render(); },3000);
+setTimeout(()=>{ try{ if(posterDead()) return render(); const d=cctx.getImageData(0,0,cv.width,Math.min(cv.height,400)).data; let ink=0; for(let i=0;i<d.length;i+=4*61){ if(d[i]<235||d[i+1]<235||d[i+2]<235){ ink++; if(ink>3) break; } } if(ink<=3) render(); }catch(e){ render(); } },1500);
+function canvasPoint(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width/PS,(e.clientY-r.top)*cv.height/r.height/PS]; }
 function hitAt(e){ const [x,y]=canvasPoint(e); return hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h); }
-cv.addEventListener('mousemove',e=>{ cv.style.cursor=hitAt(e)?'pointer':'default'; });
-cv.addEventListener('click',e=>{
+function bindPosterEvents(el){
+el.addEventListener('mousemove',e=>{ el.style.cursor=hitAt(e)?'pointer':'default'; });
+el.addEventListener('click',e=>{
   const h=hitAt(e); if(!h) return;
   const q=state.squares[h.i];
   if(q.name.trim() && !h.num){ q.paid=!q.paid; mirrorPair(h.i); if(!q.paid) onUnpaid(h.i); syncSquareRow(h.i); persist(); scheduleRender(); toast(`${q.name.trim()} (${spotLabel(h.i)}) ${q.paid?'marked paid ✓':'unmarked'}`); }
   else { focusSquare(h.i); }
 });
+  el.addEventListener('contextlost',e=>e.preventDefault());
+  el.addEventListener('contextrestored',()=>render());
+}
+bindPosterEvents(cv);
+window.addEventListener('resize',()=>{ if(previewScale()!==PS) scheduleRender(); });
 function realLabel(i){ const n=2*i+1; return `${pad2(n)}/${pad2((n+1)%60)}`; }
 
 /* ===================== EDITOR: SQUARES ===================== */
@@ -2244,6 +2261,9 @@ const canvasBlob=(c,type,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('script')); document.head.appendChild(s); }); }
 async function makeBlob(fmt){
   const c=renderExportCanvas();
+  try{ return await makeBlobFrom(c,fmt); } finally{ c.width=0; c.height=0; }   // give the memory back straight away
+}
+async function makeBlobFrom(c,fmt){
   if(fmt==='png') return canvasBlob(c,'image/png');
   if(fmt==='jpg') return canvasBlob(c,'image/jpeg',0.93);
   if(fmt==='webp'){ const b=await canvasBlob(c,'image/webp',0.92); if(b.type!=='image/webp') throw new Error('nowebp'); return b; }
@@ -2642,11 +2662,12 @@ function drawLogoSticker(x,team,cx,cy,w,h,o={}){
     tc.filter=`blur(${Math.max(1.5,b*Q*0.3)}px)`; tc.drawImage(S,0,0); tc.filter='none';
     try{ const id=tc.getImageData(0,0,T.width,T.height), d=id.data;            // rounded, softly anti-aliased outline
       for(let i=3;i<d.length;i+=4){ const v=d[i]/255, t=Math.min(1,Math.max(0,(v-0.25)/0.5)); d[i]=Math.round(t*t*(3-2*t)*255); } tc.putImageData(id,0,0);
-      sc.globalCompositeOperation='copy'; sc.drawImage(T,0,0); sc.globalCompositeOperation='source-over'; }catch(e){} }
+      sc.globalCompositeOperation='copy'; sc.drawImage(T,0,0); sc.globalCompositeOperation='source-over'; }catch(e){} T.width=T.height=0; }
   x.save(); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
   if(o.shadow){ x.shadowColor=o.shadow; x.shadowBlur=o.blur??w*0.04; x.shadowOffsetY=o.dy??w*0.015; }
   x.drawImage(S,cx-cw/2,cy-ch/2,cw,ch); x.shadowColor='transparent';
   x.drawImage(L,cx-cw/2,cy-ch/2,cw,ch); x.restore();
+  L.width=L.height=S.width=S.height=0;
 }
 const mxBg=(team,mode)=> mode==='home' ? homeCols(team) : ['#ffffff',homeCols(team)[0]];
 function mxLogo(x,team,cx,cy,s,bg){
@@ -2898,7 +2919,7 @@ $('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({
   $('#pvMin').addEventListener('click',()=>setPV(document.body.dataset.pview==='min'?'':'min'));
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.dataset.pview==='max' && !document.querySelector('.modal.open')) setPV(''); });
   // a click on a name in the poster jumps to the editor, so leave the big view first
-  document.getElementById('poster').addEventListener('click',()=>{ if(document.body.dataset.pview==='max') setTimeout(()=>setPV(''),0); },true);
+  document.addEventListener('click',e=>{ if(e.target && e.target.id==='poster' && document.body.dataset.pview==='max') setTimeout(()=>setPV(''),0); },true);
   let v=''; try{ v=localStorage.getItem(KEYPV)||''; }catch(e){} setPV(v==='max'?'':v);
 })();
 
@@ -3013,7 +3034,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.31.0';
+const APP_VERSION='2.31.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

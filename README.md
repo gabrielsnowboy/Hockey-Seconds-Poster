@@ -100,7 +100,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new files to the repository (they replace the old ones). Usually that's `index.html`, `sw.js` and `README.md`.
-2. Open `sw.js` and change `const VERSION = 'v2.31.0';` to a new number, for example `'v2.31.1'`.
+2. Open `sw.js` and change `const VERSION = 'v2.31.1';` to a new number, for example `'v2.31.2'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos
