@@ -79,7 +79,7 @@ After the game:
 
 ## Winners
 
-At the bottom of the **Prizes** tab, **🏆 Winners** unlocks once every spot on the table has a name and is ticked Paid. Pick the winning spot for each goal of the **Split** (add as many goals as were scored — the split is shared equally between them; if two goals land on the same second, pick that second again for each goal), the **Last goal**, and the **OT pot** if it's on. The app works out each payout and a total per person (one person can win more than once). **📋 Copy winners post** copies a ready-to-post summary with the game, each winning second and name, the amounts, and the totals. A spot nobody bought shows as "no buyer" and its share stays with the fundraiser. Each set keeps its own winners.
+At the bottom of the **Prizes** tab, **🏆 Winners** unlocks once every spot on the table has a name and is ticked Paid. Pick the winning spot for each goal of the **Split** (add as many goals as were scored — the split is shared equally between them; if two goals land on the same second, pick that second again for each goal), the **Last goal**, and the **OT pot** if it's on. The app works out each payout and a total per person (one person can win more than once). **📋 Copy winners post** copies a ready-to-post announcement: the game, then one block per prize with each winning second, name and amount. The OT POT block is only included when the OT pot is on and shown on the poster; if nobody scored in overtime it says the pot rolls over. A spot nobody bought shows as "no buyer" and its share stays with the fundraiser. Each set keeps its own winners.
 
 ## Prices per table
 
@@ -104,7 +104,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new files to the repository (they replace the old ones). Usually that's `index.html`, `sw.js` and `README.md`.
-2. Open `sw.js` and change `const VERSION = 'v2.32.1';` to a new number, for example `'v2.32.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.32.2';` to a new number, for example `'v2.32.3'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos

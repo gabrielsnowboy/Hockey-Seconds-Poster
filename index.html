@@ -2992,12 +2992,27 @@ function winnersCalc(){
   if(state.otOn && otPot()>0 && w.ot!==null && w.ot!=='' && w.ot<F.spots){ lines.push(`${l3.toUpperCase()} (${money(otPot())})`); lines.push(`  ${lab(w.ot)} ${who(w.ot)} — ${money(otPot())}`); add(w.ot,otPot()); }
   return {lines, totals:[...totals.entries()].sort((a,b)=>b[1]-a[1])};
 }
+/* The post for social media, written like a short announcement:
+   one block per prize, a blank line between blocks, one line per winning goal. */
 function winnersText(){
-  const {lines,totals}=winnersCalc(); if(!lines.length) return '';
+  const w=W(), F=fmt();
+  const lab=i=> F.numbered ? `#${spotLabel(i)}` : spotLabel(i);
+  const who=i=>{ const nm=(state.squares[i]?.name||'').trim(); return nm||'No buyer (stays with the fundraiser)'; };
+  const ok=v=> v!==null && v!=='' && v!==undefined && v<F.spots;
+  const l1=((state.splitLabel||'Split').trim()||'Split').toUpperCase(), l2=((state.lastLabel||'Last goal').trim()||'Last goal').toUpperCase(), l3=((state.otLabel||'OT pot').trim()||'OT pot').toUpperCase();
+  const blocks=[];
+  const goals=w.split.filter(ok), sp=Number(state.split)||0;
+  if(sp>0 && goals.length){ const each=sp/goals.length;
+    blocks.push([`${l1} (${money(sp)}${goals.length>1?` ÷ ${goals.length} goals = ${moneyC(each)} each`:''})`, ...goals.map(i=>`${lab(i)} ${who(i)} — ${moneyC(each)}`)].join('\n')); }
+  const lg=Number(state.lastGoal)||0;
+  if(lg>0 && ok(w.last)) blocks.push(`${l2} (${money(lg)})\n${lab(w.last)} ${who(w.last)} — ${money(lg)}`);
+  // OT pot only when it's switched on and shown with the prizes on the poster
+  const otShown = state.otOn && otPot()>0 && (state.show||{}).prizes!==false;
+  if(otShown) blocks.push(ok(w.ot) ? `${l3} (${money(otPot())})\n${lab(w.ot)} ${who(w.ot)} — ${money(otPot())}`
+                                   : `${l3} (${money(otPot())})\nNo overtime winner — the pot rolls over to the next game`);
+  if(!blocks.length) return '';
   const head=`🏆 WINNERS — ${teamFull(state.away)} vs ${teamFull(state.home)}${state.date?` · ${fmtDateShort(state.date,state.time)}`:''}`;
-  let t=head+'\n\n'+lines.map(l=>l.replace(/^  /,'')).join('\n');
-  if(totals.length) t+='\n\n💰 TOTAL WINNINGS\n'+totals.map(([n,v])=>`${n} — ${moneyC(v)}`).join('\n');
-  return t+'\n\nCongratulations and thank you for your support! 🏒';
+  return [head, ...blocks, 'Congratulations and thank you for your support!'].join('\n\n');
 }
 function boardReady(){ const F=fmt(); let n=0, named=0, paid=0;
   for(let i=0;i<F.spots;i++){ if(!sellable(i)) continue; n++; const q=state.squares[i]; if(q.name.trim()){ named++; if(q.paid) paid++; } }
@@ -3144,7 +3159,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.32.1';
+const APP_VERSION='2.32.2';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
