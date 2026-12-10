@@ -328,6 +328,19 @@
   .otfields{display:flex;flex-direction:column;gap:8px}.otfields[hidden]{display:none}
   .otval{font-size:20px;font-weight:800;color:#8a6500;padding:6px 0}
   .otbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .winbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:10px}
+  .winbox h4{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .wsec{display:flex;flex-direction:column;gap:6px}
+  .wlbl{font-size:13px;font-weight:700}
+  .wlist{display:flex;flex-direction:column;gap:6px}
+  .wrow{display:flex;gap:6px;align-items:center}
+  .wrow .wnum{font-size:12px;font-weight:700;color:var(--muted);min-width:52px}
+  .wsel{flex:1;min-width:0;padding:7px 8px;font-size:14px}
+  .wres{border-radius:10px;background:#fcfaf7;border:1px dashed var(--line);padding:8px 10px;font-size:13px;white-space:pre-wrap;line-height:1.45}
+  .wres:empty{display:none}
+  .wlock{border-radius:10px;background:#fff6e0;border:1px solid #f0d28a;color:#7a5600;padding:8px 10px;font-size:13px;font-weight:600}
+  .wlock[hidden]{display:none}
+  .winbox.locked .wsec,.winbox.locked .wres,.winbox.locked .otbtns{opacity:.45;pointer-events:none}
   .money{border:1px solid var(--line);border-radius:12px;background:#fcfaf7;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
   .money h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
   .money .mrow{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:3px 0}
@@ -490,6 +503,29 @@
           </div>
         </div>
         <div class="money" id="moneyBox" aria-live="polite"></div>
+        <div class="winbox">
+          <h4>🏆 Winners</h4>
+          <div class="wlock" id="wLock" hidden></div>
+          <div class="wsec">
+            <div class="wlbl" id="wSplitLbl">Split — shared by every goal</div>
+            <div id="wSplitList" class="wlist"></div>
+            <button class="btn small" id="btnAddGoal">＋ Add a goal</button>
+          </div>
+          <div class="wsec">
+            <div class="wlbl" id="wLastLbl">Last goal</div>
+            <select id="wLast" class="wsel"></select>
+          </div>
+          <div class="wsec" id="wOtSec">
+            <div class="wlbl" id="wOtLbl">OT pot — overtime winning goal</div>
+            <select id="wOt" class="wsel"></select>
+          </div>
+          <div class="wres" id="wResult"></div>
+          <div class="otbtns">
+            <button class="btn small primary" id="btnCopyWinners">📋 Copy winners post</button>
+            <button class="btn small" id="btnClearWinners">Clear winners</button>
+          </div>
+          <div class="hint">Pick the spot that won each prize. The split amount is divided equally between all the goals you add. If two goals are scored at the same second, add a goal for each and pick that same second again — that person wins a share for every goal. A spot nobody bought shows as “no buyer” and its share stays with the fundraiser.</div>
+        </div>
       </div>
     </details>
 
@@ -1905,6 +1941,7 @@ function profitTag(collected, full){
 }
 function renderStats(){
   try{ renderMoney(); }catch(e){ console.error(e); }
+  try{ if(!document.activeElement?.classList?.contains('wsel')) renderWinners(); }catch(e){ console.error(e); }
   const N=fmt().spots-(fmt().reverse?1:0), sq=visibleSpots().filter((q,i)=>sellable(i)); const taken=sq.filter(q=>q.name.trim()).length; const paid=sq.filter(q=>q.name.trim()&&q.paid).length;
   const price=Number(state.price)||0;
   const hidden=state.squares.slice(fmt().spots).filter(q=>q.name.trim()).length;
@@ -2923,6 +2960,79 @@ $('#openShare').addEventListener('click',async()=>{ try{ await navigator.share({
   let v=''; try{ v=localStorage.getItem(KEYPV)||''; }catch(e){} setPV(v==='max'?'':v);
 })();
 
+
+/* ===================== WINNERS ===================== */
+function W(){ state.winners = state.winners || {split:[], last:null, ot:null}; if(!Array.isArray(state.winners.split)) state.winners.split=[]; return state.winners; }
+function spotChoiceLabel(i){
+  const F=fmt(), q=state.squares[i]||{name:''}, nm=q.name.trim();
+  let lab = F.numbered ? `#${spotLabel(i)}` : spotLabel(i);
+  const P=F.players ? PL() : null, pl=P && drawMatches(P) ? P.list?.[i] : null;
+  if(pl) lab+=` ${pl.first? pl.first[0]+'. ':''}${pl.last||''}`.trimEnd();
+  return `${lab} — ${nm || 'no buyer'}`;
+}
+function spotOptions(sel){
+  const F=fmt(); let h=`<option value="">— choose the winning ${F.players?'number':'second'} —</option>`;
+  for(let i=0;i<F.spots;i++){ if(!sellable(i)) continue; h+=`<option value="${i}"${String(sel)===String(i)?' selected':''}>${spotChoiceLabel(i).replace(/[<&]/g,'')}</option>`; }
+  return h;
+}
+const cents = v => Math.round(v*100)/100;
+const moneyC = v => Number.isInteger(cents(v)) ? money(v) : '$'+cents(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function winnersCalc(){
+  const w=W(), F=fmt(), lines=[], totals=new Map();
+  const add=(i,amt)=>{ const nm=(state.squares[i]?.name||'').trim(); if(!nm) return; totals.set(nm,(totals.get(nm)||0)+amt); };
+  const who=i=>{ const nm=(state.squares[i]?.name||'').trim(); return nm||'no buyer — stays with the fundraiser'; };
+  const lab=i=> F.numbered ? `#${spotLabel(i)}` : spotLabel(i);
+  const l1=(state.splitLabel||'Split').trim()||'Split', l2=(state.lastLabel||'Last goal').trim()||'Last goal', l3=(state.otLabel||'OT pot').trim()||'OT pot';
+  const goals=w.split.filter(i=>i!==null && i!=='' && i<F.spots), sp=Number(state.split)||0;
+  if(sp>0 && goals.length){ const each=sp/goals.length;
+    lines.push(`${l1.toUpperCase()} (${money(sp)}${goals.length>1?` ÷ ${goals.length} goals = ${moneyC(each)} each`:''})`);
+    goals.forEach((i,k)=>{ lines.push(`  Goal ${k+1}: ${lab(i)} ${who(i)} — ${moneyC(each)}`); add(i,each); }); }
+  const lg=Number(state.lastGoal)||0;
+  if(lg>0 && w.last!==null && w.last!=='' && w.last<F.spots){ lines.push(`${l2.toUpperCase()} (${money(lg)})`); lines.push(`  ${lab(w.last)} ${who(w.last)} — ${money(lg)}`); add(w.last,lg); }
+  if(state.otOn && otPot()>0 && w.ot!==null && w.ot!=='' && w.ot<F.spots){ lines.push(`${l3.toUpperCase()} (${money(otPot())})`); lines.push(`  ${lab(w.ot)} ${who(w.ot)} — ${money(otPot())}`); add(w.ot,otPot()); }
+  return {lines, totals:[...totals.entries()].sort((a,b)=>b[1]-a[1])};
+}
+function winnersText(){
+  const {lines,totals}=winnersCalc(); if(!lines.length) return '';
+  const head=`🏆 WINNERS — ${teamFull(state.away)} vs ${teamFull(state.home)}${state.date?` · ${fmtDateShort(state.date,state.time)}`:''}`;
+  let t=head+'\n\n'+lines.map(l=>l.replace(/^  /,'')).join('\n');
+  if(totals.length) t+='\n\n💰 TOTAL WINNINGS\n'+totals.map(([n,v])=>`${n} — ${moneyC(v)}`).join('\n');
+  return t+'\n\nCongratulations and thank you for your support! 🏒';
+}
+function boardReady(){ const F=fmt(); let n=0, named=0, paid=0;
+  for(let i=0;i<F.spots;i++){ if(!sellable(i)) continue; n++; const q=state.squares[i]; if(q.name.trim()){ named++; if(q.paid) paid++; } }
+  return {ok: n>0 && paid===n, n, named, paid}; }
+function renderWinners(){
+  const box=document.getElementById('wResult'); if(!box) return; const w=W(), F=fmt();
+  const rd=boardReady(), wb=box.closest('.winbox'); wb.classList.toggle('locked',!rd.ok);
+  const lk=$('#wLock'); lk.hidden=rd.ok;
+  if(!rd.ok) lk.textContent=`🔒 Winners can be picked once the table is full and paid: ${rd.named} of ${rd.n} spots taken, ${rd.paid} of ${rd.n} paid.`;
+  wb.querySelectorAll('select,button').forEach(el=>el.disabled=!rd.ok);
+  const l1=(state.splitLabel||'Split').trim()||'Split', l2=(state.lastLabel||'Last goal').trim()||'Last goal', l3=(state.otLabel||'OT pot').trim()||'OT pot';
+  $('#wSplitLbl').textContent=`${l1} — ${money(Number(state.split)||0)} shared by every goal`;
+  $('#wLastLbl').textContent=`${l2} — ${money(Number(state.lastGoal)||0)}`;
+  $('#wOtLbl').textContent=`${l3} — ${money(otPot())} for the overtime winning goal`; $('#wOtSec').hidden=!state.otOn;
+  if(!w.split.length) w.split=[null];
+  $('#wSplitList').innerHTML=w.split.map((v,k)=>`<div class="wrow"><span class="wnum">Goal ${k+1}</span><select class="wsel" data-g="${k}">${spotOptions(v)}</select>${w.split.length>1?`<button class="btn small" data-rmg="${k}" title="Remove this goal">✕</button>`:''}</div>`).join('');
+  $('#wLast').innerHTML=spotOptions(w.last); $('#wOt').innerHTML=spotOptions(w.ot);
+  const {lines,totals}=winnersCalc();
+  box.textContent = lines.length ? lines.join('\n')+(totals.length?'\n\nTotal per person\n'+totals.map(([n,v])=>`  ${n} — ${moneyC(v)}`).join('\n'):'') : '';
+}
+const wNum=v=> v===''?null:Number(v);
+$('#wSplitList').addEventListener('change',e=>{ const g=e.target.dataset.g; if(g==null) return; W().split[+g]=wNum(e.target.value); persist(); renderWinners(); });
+$('#wSplitList').addEventListener('click',e=>{ const k=e.target.closest('[data-rmg]')?.dataset.rmg; if(k==null) return; W().split.splice(+k,1); persist(); renderWinners(); });
+$('#btnAddGoal').addEventListener('click',()=>{ W().split.push(null); persist(); renderWinners(); });
+$('#wLast').addEventListener('change',e=>{ W().last=wNum(e.target.value); persist(); renderWinners(); });
+$('#wOt').addEventListener('change',e=>{ W().ot=wNum(e.target.value); persist(); renderWinners(); });
+$('#btnClearWinners').addEventListener('click',()=>askConfirm('Clear the winners?','The winning spots you picked for this set are removed. Names and payments stay.',()=>{ state.winners={split:[null],last:null,ot:null}; persist(); renderWinners(); }));
+$('#btnCopyWinners').addEventListener('click',async()=>{
+  if(!boardReady().ok){ toast('Fill the table and mark every spot paid first'); return; }
+  const t=winnersText(); if(!t){ toast('Pick at least one winning spot first'); return; }
+  $('#openTitle').textContent='Winners post'; $('#openHeader').closest('label').hidden=true;
+  $('#openText').value=t; $('#openText').rows=Math.min(18,t.split('\n').length+1); $('#openModal').classList.add('open');
+  if(await copyText(t)) toast('Winners copied — paste it in your post',3000);
+});
+
 /* ===================== OT POT ===================== */
 $('#btnOtRoll').addEventListener('click',()=>{ const c=Number(state.otCarry)||0, a=Number(state.otAdd)||0, t=c+a;
   askConfirm('Roll the OT pot to the next game?',`No overtime winner: the pot of ${money(t)} becomes “carried over” for the next game. “Added this game” stays at ${money(a)}, so next game’s pot starts at ${money(t+a)}. Do this once, after the game.`,()=>{
@@ -2949,7 +3059,7 @@ function switchSet(id){
 function nextSetName(){ let n=setsDB.sets.length+1; const names=new Set(setsDB.sets.map(x=>x.name)); while(names.has('Set '+n)) n++; return 'Set '+n; }
 function addSet(copyNames){
   saveSets(); const base=JSON.parse(JSON.stringify(state));
-  if(!copyNames){ for(const k of Object.keys(FORMATS)) base.boards[k]=EMPTY_SQUARES(FORMATS[k].spots); base.squares=base.boards[base.tableRows]; base.players18=null; base.players19=null; }
+  if(!copyNames){ for(const k of Object.keys(FORMATS)) base.boards[k]=EMPTY_SQUARES(FORMATS[k].spots); base.squares=base.boards[base.tableRows]; base.players18=null; base.players19=null; base.winners={split:[null],last:null,ot:null}; }
   const id=newSetId(); setsDB.sets.push({id, name: copyNames ? `${activeSet().name} copy` : nextSetName(), created:new Date().toISOString(), state:base});
   switchSet(id);
 }
@@ -3034,7 +3144,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.31.1';
+const APP_VERSION='2.32.1';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });

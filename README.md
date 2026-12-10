@@ -77,6 +77,10 @@ After the game:
 - **No OT winner** → press **🔁 Roll pot to next game**. The whole pot becomes next game's carried-over amount (and a **＋ New set** copies it).
 - **Someone scored the OT winner** → press **🏆 OT goal — pot won**. The carried-over amount goes back to $0 and the next game starts a fresh pot.
 
+## Winners
+
+At the bottom of the **Prizes** tab, **🏆 Winners** unlocks once every spot on the table has a name and is ticked Paid. Pick the winning spot for each goal of the **Split** (add as many goals as were scored — the split is shared equally between them; if two goals land on the same second, pick that second again for each goal), the **Last goal**, and the **OT pot** if it's on. The app works out each payout and a total per person (one person can win more than once). **📋 Copy winners post** copies a ready-to-post summary with the game, each winning second and name, the amounts, and the totals. A spot nobody bought shows as "no buyer" and its share stays with the fundraiser. Each set keeps its own winners.
+
 ## Prices per table
 
 Each table remembers its own price. The first time you switch between a 2-second table (15 rows) and a 1-second table (30 rows, 30 reverse), the price is converted so a full board is worth the same — $150 a spot for 2 seconds becomes $75 per second. Change it in **Prizes & price** any time; each table keeps what you set.
@@ -100,7 +104,7 @@ Phone layout: the poster stays at the top of the screen and a tab bar at the bot
 ## Updating the app later
 
 1. Upload the new files to the repository (they replace the old ones). Usually that's `index.html`, `sw.js` and `README.md`.
-2. Open `sw.js` and change `const VERSION = 'v2.31.1';` to a new number, for example `'v2.31.2'`.
+2. Open `sw.js` and change `const VERSION = 'v2.32.1';` to a new number, for example `'v2.32.2'`.
 3. Commit. People who already have the app see **"A new version of the app is ready — Reload"**.
 
 ## Sharp logos

@@ -1,0 +1,30 @@
+name: Update NHL rosters and logos
+
+on:
+  schedule:
+    - cron: '17 9 * * *'     # every day at about 4–5 a.m. Eastern
+  workflow_dispatch:          # lets you run it any time from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  rosters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download rosters from NHL.com
+        run: node scripts/fetch-rosters.mjs
+      - name: Download sharp team logos from NHL.com
+        run: node scripts/fetch-logos.mjs
+        continue-on-error: true
+      - name: Save rosters.json and logos if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add rosters.json logos 2>/dev/null || git add rosters.json
+          git diff --cached --quiet || git commit -m "Update NHL rosters and logos"
+          git push
