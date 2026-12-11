@@ -2361,11 +2361,23 @@ $('#fileProject').addEventListener('change',e=>{
       if(o.logos&&typeof o.logos==='object'){ for(const [k,v] of Object.entries(o.logos)) if(TEAM[k]&&typeof v==='string') uploadedLogos[k]=await compactDataUrl(v); persistLogos(); }
       saveSets();
       if(o.sets && Array.isArray(o.sets.sets) && o.sets.sets.length){
-        /* a project with sets: add them next to the sets already here */
-        const have=new Set(setsDB.sets.map(x=>x.id)); let first=null;
-        for(const x of o.sets.sets){ if(!x||!x.state) continue; const id=have.has(x.id)?newSetId():(x.id||newSetId()); setsDB.sets.push({id,name:String(x.name||nextSetName()).slice(0,40),created:x.created||new Date().toISOString(),state:normalize(x.state)}); first=first||id; }
-        if(first) switchSet(first);
-        toast(`Project opened — ${o.sets.sets.length} set${o.sets.sets.length>1?'s':''} added`); return;
+        /* If this browser only has empty starter boards, the project replaces them; otherwise its sets are added next to yours. */
+        const hasNames=st=>!!st && Object.values(st.boards||{}).some(bd=>Array.isArray(bd)&&bd.some(q=>q&&String(q.name||'').trim()));
+        const replacing=setsDB.sets.every(x=>!hasNames(x.state));
+        if(replacing) setsDB.sets=[];
+        const have=new Set(setsDB.sets.map(x=>x.id)), names=new Set(setsDB.sets.map(x=>x.name)); const map={}; let count=0;
+        for(const x of o.sets.sets){ if(!x||!x.state) continue;
+          const id=have.has(x.id)||!x.id ? newSetId() : x.id; have.add(id); map[x.id]=id;
+          let nm=String(x.name||'Set').slice(0,40); if(names.has(nm)) nm=`${nm} (opened)`.slice(0,40); names.add(nm);
+          setsDB.sets.push({id,name:nm,created:x.created||new Date().toISOString(),state:normalize(x.state)}); count++; }
+        if(!count){ toast('No sets found in that file'); return; }
+        // open the set that was open when the project was saved, else the first one with names
+        const imported=setsDB.sets.filter(x=>Object.values(map).includes(x.id));
+        const target = map[o.sets.active] || (imported.find(x=>hasNames(x.state))||imported[0]).id;
+        if(replacing){ setsDB.active=null; }
+        switchSet(target);
+        const filled=imported.filter(x=>hasNames(x.state)).length;
+        toast(`Project opened — ${count} set${count>1?'s':''}${filled<count?` (${filled} with names)`:''}. Switch sets with the Set menu at the top.`,5000); return;
       }
       /* older single-board project: opens as a new set so nothing here is overwritten */
       const id=newSetId(); setsDB.sets.push({id,name:nextSetName(),created:new Date().toISOString(),state:normalize(o.state||o)});
@@ -3066,7 +3078,7 @@ function refreshSetBar(){
   $('#setShowName').checked = state.showSetName!==false;
 }
 function switchSet(id){
-  if(id===setsDB.active) return; saveSets();
+  if(id===setsDB.active) return; if(setsDB.sets.some(x=>x.id===setsDB.active)) saveSets();
   setsDB.active=id; state=normalize(activeSet().state); activeSet().state=state;
   try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){}
   saveSets(); initUI(); refreshSetBar(); render(); toast(`Now editing ${activeSet().name}`);
@@ -3159,7 +3171,7 @@ $('#btnRandom').addEventListener('click',()=>{
 })();
 
 /* ===================== INSTALLABLE APP (GitHub Pages) ===================== */
-const APP_VERSION='2.32.2';
+const APP_VERSION='2.32.3';
 $('#appVer').textContent=APP_VERSION;
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('#btnInstall').hidden=false; });
